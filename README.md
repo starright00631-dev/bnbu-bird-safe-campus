@@ -1,8 +1,16 @@
-# BNBU Bird–Glass Collision Research
+# BNBU Bird-Safe Campus
+
+[Open the campus in 3D](https://starright00631-dev.github.io/bnbu-bird-safe-campus/) · [Research viewer](https://starright00631-dev.github.io/bnbu-bird-safe-campus/research.html) · [Downloads](https://github.com/starright00631-dev/bnbu-bird-safe-campus/releases/latest)
+
+This project aims to reduce bird collisions with glass at BNBU in Zhuhai. Use the campus model to plan observations. There are currently no verified BNBU collision counts. Modelled glass and simulated visits are kept separate from measured panes and field records.
 
 Evidence-led research to explain **where, why and under what conditions birds collide with glass**, and to compare interventions for existing façades. The goal is a transparent, testable decision system—not a single opaque risk score or an unsupported end-to-end claim.
 
 > **Status (2026-11-23).** The BNBU pane pilot has executable intake, synthetic monitoring and a source-linked assessment. BNBU field validation and treatment evaluation are pending. The pinned UBC model remains a descriptive benchmark after its held-out comparison with the exposure-only baseline.
+
+## Explore the 3D campus
+
+Open `dist/BNBU/index.html` after a local build, or extract `BNBU.zip` and open `BNBU/index.html`. Search for a building, compare a saved view with a photo, walk the campus or keep local field notes. The [exterior model guide](campus/EXTERIOR_REFERENCES.md) covers the 3D files, build commands, references and what still needs field measurement.
 
 ## Model architecture
 
@@ -36,7 +44,7 @@ The façade decision layer separates measured evidence from proxies, reflection 
 
 - [Pane registry and glass intake](docs/BNBU_PANE_REGISTRY.md) define the join across building, façade, physical pane and geometry version. The checked-in adjacent panes are synthetic. T29 and LRC are candidates for on-site verification.
 - [Pane vegetation summaries](docs/PANE_VEGETATION.md) preserve five reviewed cover bands, dated reflection views and independent approach-monitoring sources. The same pane key keeps adjacent windows' evidence separate.
-- [Monitoring pipeline](docs/BNBU_MONITORING_PIPELINE.md) runs an optical and first-contact replay, audits censoring and survey zeros, and evaluates exposure-only baselines with held-out buildings and later time blocks. The [scientific workflow](https://github.com/starright00631-dev/bird/actions/workflows/pytest.yml) exercises the synthetic replay and the empty local intake through the test suite.
+- [Monitoring pipeline](docs/BNBU_MONITORING_PIPELINE.md) runs an optical and first-contact replay, audits censoring and survey zeros, and evaluates exposure-only baselines with held-out buildings and later time blocks. The [scientific workflow](https://github.com/starright00631-dev/bnbu-bird-safe-campus/actions/workflows/pytest.yml) exercises the synthetic replay and the empty local intake through the test suite.
 - [Retrofit trial preregistration](docs/BNBU_RETROFIT_TRIAL.md) records matched controls, effort, adjacent-surface monitoring and safety or ecological vetoes. The output gives first-test candidates and the evidence needed to compare effects.
 - [Policy stress replay](docs/IMPORT_STATUS.md) fixes the simulated pane draw order and records current source, input and output hashes. The archived historical simulation and independent local motion validation remain open.
 - The [BNBU pilot roadmap](https://github.com/starright00631-dev/bird/issues/29) tracks the first independently locatable field walkthrough and the evidence needed for site-specific decisions.

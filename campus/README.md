@@ -1,14 +1,22 @@
+# BNBU 3D campus · 北师港浸大三维校园
+
+Open `dist/BNBU/index.html` or the same page in the extracted offline archive. The [model guide](EXTERIOR_REFERENCES.md) lists the saved views, source photos, geometry checks and instructions for Blender. The older research releases below retain their own evidence and checks.
+
+打开解压后的 `BNBU/index.html`，点击底部视角名称选择地点。点击 **360°** 后拖动环视，滚轮或双指缩放查看细节。搜索楼号可以选择步行视角。建筑高度、坡度和部分出入口为估算，实地通行请以现场为准。
+
+## Research archive
+
 ## v76.1 — Phase II dormitory approach and central-ring correction
 
 The viewer's D1–D6 proximity index now includes 14 previously omitted source-GLB circulation candidates (six radial paving meshes, six inferred grade links, a central ring and a west-side concept route), in addition to 56 `WALK_/ROAD_` GIS paths. The 70-source audit makes the model's missing dormitory approach surfaces explicit: six dorm-to-radial gaps of 18.6–20.6 model units, six radial-to-ring gaps of 40.2–47.6. Toggle **二期宿舍连接问题** to display 12 diagnostic lines. These lines **are not newly reconstructed roads or evidence of actual path discontinuity**; the physical connection remains unverified. See [technical details](ARCHITECTURE_V76_RECOVERY.md).
 
-The GitHub-hosted viewer has a [Pages deployment workflow](https://github.com/starright00631-dev/bird/actions/workflows/campus-package.yml). GitHub Pages must first be enabled at [repository Settings → Pages](https://github.com/starright00631-dev/bird/settings/pages), Source = GitHub Actions; that account-level setting cannot be changed from the repository file API. Until then, use the workflow's downloadable tested offline ZIP.
+[Open the live 3D campus](https://starright00631-dev.github.io/bnbu-bird-safe-campus/). The public site uses the verified `gh-pages` branch. The [build workflow](https://github.com/starright00631-dev/bnbu-bird-safe-campus/actions/workflows/campus-package.yml) also produces downloadable files.
 
 ---
 
-## BNBU v76 — architectural identity, 30-building environment inspection, LRC detail (current)
+## BNBU v76 — architectural identity, 30-building environment inspection, LRC detail
 
-The current released campus package is **v76**. The [successful full packaging and Chromium run](https://github.com/starright00631-dev/bird/actions/runs/43180769755) verifies a full offline ZIP and standalone HTML on both file:// and local HTTP. Source original remains 1,379 meshes and 522 GIS features.
+This archive entry describes **v76**. The [successful full packaging and Chromium run](https://github.com/starright00631-dev/bird/actions/runs/43180769755) verifies a full offline ZIP and standalone HTML on both file:// and local HTTP. Source original remains 1,379 meshes and 522 GIS features.
 
 - **T1–T8:** distinguish 8 teaching-block facades, galleries, roof and story-band detail
 - **V15–V29:** 15 Phase I residences with their own roof and floor-edge identities, *not* Phase II balcony templates
