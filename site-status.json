@@ -1,13 +1,13 @@
 {
   "project": "BNBU campus model",
   "version": "bnbu-exterior-1",
-  "viewer": "Offline 3D exterior and patrol records",
+  "viewer": "Offline 3D exterior, optional Window lab and patrol records",
   "model": {
     "file": "BNBU_Exterior.glb",
-    "bytes": 87139372,
-    "sha256": "a90bd2c4da83a4161db72620f0fa079b8fbd7ab5d666fbc395b076c14f14742f",
-    "nodes": 3017,
-    "instances": 479215
+    "bytes": 89570744,
+    "sha256": "e999fdaf182d0777766795a12a2fe1bd841c30b611b6425c659fb388fb0c913d",
+    "nodes": 3117,
+    "instances": 485514
   },
   "coverage": {
     "legacy": 41,
@@ -27,9 +27,9 @@
     "gis_features": 49,
     "sha256": "e39fe16ad8adf5b64b03fcde534c6f320448677943aa308d377c10586fc52188"
   },
-  "source_offline_html_sha256": "655b013a7bdb436b8bae65886c644a9af45a1f764f13bd600fc3f27d0b538120",
-  "site_index_html_sha256": "655b013a7bdb436b8bae65886c644a9af45a1f764f13bd600fc3f27d0b538120",
-  "source_commit": "1d72dd3d0e181cfe762ef1c6463a53cdd03d0299",
+  "source_offline_html_sha256": "5abcee3a5913f9f5b69514f0947dcde5250f230f04943edab30b620ade71cc13",
+  "site_index_html_sha256": "5abcee3a5913f9f5b69514f0947dcde5250f230f04943edab30b620ade71cc13",
+  "source_commit": "3a6b5cacd0c2a6558b471606bd04760c2c30b159",
   "legacy_routes": [
     "campus/viewer.html",
     "campus/index.html",
