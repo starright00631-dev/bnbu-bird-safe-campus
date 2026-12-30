@@ -61,6 +61,8 @@ export function fieldbook(data,app){
    el.hidden=false
    el.innerHTML=head(t('Field notes','巡查记录'),t)+`<div class="body">
       ${alertBox()}
+      ${book.previous.length?`<p class="fine">${t('Earlier models have separate notes. Their pins may have moved.','旧模型的记录单独保存，标记位置可能已有变化。')}</p>
+        <div class="actions">${book.previous.map((_,i)=>action('previous-'+i,'export',t('Export earlier notes','导出旧记录')+(book.previous.length>1?' '+(i+1):''))).join('')}</div>`:''}
       <p>${t('Pin a building surface and log a search for birds below the windows. Times are local to Zhuhai.','在建筑表面定位，记录窗下鸟类巡查。时间按珠海当地时间填写。')}</p>
       ${action('add','pin',t('Place a pin','添加标记'),'primary full')}
       <div class="actions">${action('save-file','export',t('Export all','全部导出'))}
@@ -162,11 +164,11 @@ export function fieldbook(data,app){
     else toast(short(data.sites[v.site])+' · '+displayTime(v.start))
     sync()
  }
- function download(){
-    const url=URL.createObjectURL(new Blob([encode(book.items,true)],{type:'application/json'}))
+ function download(raw=encode(book.items,true),suffix=''){
+    const url=URL.createObjectURL(new Blob([raw],{type:'application/json'}))
     const a=document.createElement('a')
     a.href=url
-    a.download='BNBU-visits-'+wallTime().replaceAll(':','-')+'.json'
+    a.download='BNBU-visits-'+suffix+wallTime().replaceAll(':','-')+'.json'
     a.click()
     setTimeout(()=>URL.revokeObjectURL(url),30000)
  }
@@ -199,6 +201,11 @@ export function fieldbook(data,app){
    const b=e.target.closest('[data-action]')
    if(!b)return
    const v=book.items.find(v=>v.id===b.closest('[data-id]')?.dataset.id)
+   if(b.dataset.action.startsWith('previous-')){
+     const i=Number(b.dataset.action.slice(9))
+     const file=book.previous[i]
+     if(file)return download(file.raw,'previous-'+(i+1)+'-')
+   }
    switch(b.dataset.action){
      case 'close':close();break
      case 'back':if(close())list();break

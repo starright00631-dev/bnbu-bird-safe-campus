@@ -94,7 +94,8 @@ test('offline storage failures and stale browser tabs keep existing data',()=>{
   assert.equal(unavailable.problem,'storage')
   assert.equal(unavailable.items.length,1)
   const memory=new Map()
-  globalThis.localStorage={getItem:k=>memory.get(k)??null,setItem:(k,v)=>memory.set(k,v),removeItem:k=>memory.delete(k)}
+  globalThis.localStorage={getItem:k=>memory.get(k)??null,setItem:(k,v)=>memory.set(k,v),removeItem:k=>memory.delete(k),
+    get length(){return memory.size},key:i=>[...memory.keys()][i]}
   try{
     const a=notebook(data),b=notebook(data)
     a.upsert(sample)
@@ -110,6 +111,17 @@ test('offline storage failures and stale browser tabs keep existing data',()=>{
     bad.upsert(sample)
     assert.equal(bad.problem,'format')
     assert.equal(memory.get(storageKey),'unrecognized')
+    const previous=encode([{...sample,asset:'a'.repeat(64)}])
+    memory.set(storageKey,previous)
+    const updated=notebook(data)
+    assert.equal(updated.problem,null)
+    assert.equal(updated.previous[0].raw,previous)
+    assert.deepEqual(updated.items,[])
+    assert.throws(()=>updated.review(previous),/model/)
+    updated.upsert(sample)
+    assert.equal(memory.get(storageKey),previous)
+    assert.deepEqual(notebook(data).items,[sample])
+    assert.deepEqual(notebook(data).previous,updated.previous)
   }finally{delete globalThis.localStorage}
 })
 

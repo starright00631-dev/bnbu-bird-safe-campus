@@ -107,6 +107,12 @@ uniform vec4 panePlanes[3],paneTiles[3];
 uniform int paneCount;
 uniform vec4 panePlane;
 uniform bool hasPane, panePass;
+#if SHADING_FAMILY == 2
+uniform bool studyActive, studyMarked, studySun;
+uniform vec3 studyRight, studyUp, studyNormal, studyCenter;
+uniform vec2 studySize, dotGrid;
+uniform float studyIndex;
+#endif
 uniform sampler2D glazing;
 uniform sampler2D grass, concrete, wood, paving, road, contact, sprayMap, crownMap, mirror, shadeMap;
 uniform samplerCube probe;
@@ -302,7 +308,12 @@ void main(){
         // At the dining terraces the glazing turns several times.
         // Sample the matching reflected eye for each of the largest
         // visible walls and fall back to the local cube off those planes.
-        if(hasPane && !reflection && finish==1){
+        vec3 offset=vWorld-studyCenter;
+        vec2 uvPane=vec2(dot(offset,studyRight),dot(offset,studyUp));
+        bool selected=studyActive && !reflection && !panePass && (finish==1||finish==2)
+            && abs(dot(offset,studyNormal))<.002 && dot(n,studyNormal)>.9995
+            && all(lessThanEqual(abs(uvPane),studySize+vec2(.0007)));
+        if(hasPane && !reflection && (selected||(!studyActive&&finish==1))){
             for(int i=0;i<3;i++){
                 if(i>=paneCount)break;
                 vec4 plane=panePlanes[i];
@@ -310,7 +321,7 @@ void main(){
                 vec4 clip=paneMatrices[i]*vec4(vWorld,1.);
                 vec2 uv=clip.xy/clip.w*.5+.5;
                 if(clip.w>0. && all(greaterThan(uv,vec2(.003))) && all(lessThan(uv,vec2(.997)))){
-                    uv+=vec2(.00064,.00042)*(vSeed-.5);
+                    if(!selected)uv+=vec2(.00064,.00042)*(vSeed-.5);
                     vec4 tile=paneTiles[i];
                     vec3 local=pow(textureLod(glazing,tile.xy+tile.zw*uv,0.).rgb,vec3(2.2));
                     reflected=mix(reflected,local,.948);
@@ -337,6 +348,7 @@ void main(){
         } else {
             // Cool transmitted light with shadows under slabs, varying blind
             // positions behind panes, and reflections from the active probe.
+            vec3 mirrorLight=reflected;
             float blinds=step(.862,vSeed)*step(0.14-fract(vSeed*12.8)*.5,vLocal.z);
             vec3 inside=base*vec3(.39,.64,.65)*(.321+.58*vSeed);
             inside+=vec3(.16,.14,.106)*blinds*(.86+.14*sin(vWorld.y*51.));
@@ -397,6 +409,38 @@ void main(){
                 }
             }
             if(finish==2)opacity=.37+.52*f;
+            if(selected){
+                // Power reflection for unpolarised light at a single
+                // air/glass boundary, also used in study-math.js.
+                float eta=studyIndex;
+                float mu=clamp(dot(studyNormal,V),0.,1.);
+                float ct=sqrt(1.-(1.-mu*mu)/(eta*eta));
+                float rs=(mu-eta*ct)/(mu+eta*ct);
+                float rp=(eta*mu-ct)/(eta*mu+ct);
+                float F=.5*(rs*rs+rp*rp);
+                vec3 ray=reflect(-V,studyNormal);
+                float d=length(ray-sun);
+                float aa=clamp(fwidth(d)*.5,.00006,.0046);
+                float disc=1.-smoothstep(.004643-aa,.004643+aa,d);
+                // Visible radiance is tone mapped for the display. All
+                // quantitative readings use the two-leg CPU ray test.
+                if(studySun)mirrorLight+=sunlight*(disc*52.*shade);
+                if(finish==2){
+                    opacity=F+.12*(1.-F);
+                    color=(F*mirrorLight+.12*(1.-F)*base)/opacity;
+                }else color=mix(inside,mirrorLight,F);
+                if(studyMarked){
+                    // Scale in metres and prefilter below one display pixel.
+                    vec2 tile=(fract(uvPane/dotGrid.x+.5)-.5)*dotGrid.x;
+                    float footprint=max(length(fwidth(uvPane)),.00001);
+                    float coverage=1.-smoothstep(dotGrid.y-.5*footprint,dotGrid.y+.5*footprint,length(tile));
+                    float fill=3.14159265*dotGrid.y*dotGrid.y/(dotGrid.x*dotGrid.x);
+                    coverage=mix(coverage,fill,smoothstep(dotGrid.y,4.*dotGrid.y,footprint));
+                    float alpha=opacity+coverage*(1.-opacity);
+                    color=mix(color,vec3(.91,.902,.856)*(.55+.45*shade),coverage/alpha);
+                    opacity=alpha;
+                }
+            }
         }
     }
     #elif SHADING_FAMILY == 1

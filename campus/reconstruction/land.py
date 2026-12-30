@@ -180,12 +180,16 @@ def streets(w):
 def rail(w,p,a,length,b,height=1.05,glass=False,fine=False):
     if length<.1:return
     w.box(shift(p,a,length/2),b+height,length,.067,.072,'9b9a8e',a,'metal')
+    n=max(1,math.ceil(length/(.22 if fine else 1.7)))
     if glass:
-        w.box(shift(p,a,length/2),b+height*.48,length,.045,height*.85,'72959a',a,'balustrade')
+        # Keep the glass in individual bays. A single 47 m plate would
+        # put the centres of some test panes inside their metal posts.
+        pitch=length/n
+        for k in range(n):
+            w.box(shift(p,a,(k+.5)*pitch),b+height*.48,pitch-.051,.045,height*.85,'72959a',a,'balustrade')
     else:
         for z in (.18,.56):
             w.box(shift(p,a,length/2),b+height*z,length,.031,.032,'687279',a,'metal',1)
-    n=max(1,math.ceil(length/(.22 if fine else 1.7)))
     for k in range(n+1):
         w.box(shift(p,a,k*length/n),b+height/2,.056,.06,height,'586268',a,'metal',int(fine))
 

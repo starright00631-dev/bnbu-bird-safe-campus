@@ -75,11 +75,13 @@ def reading_room(w,p,b,t):
                 f.glass(4.61,9.726,.227,4.264,1.589,3,'3c5965',.119)
                 for start,end in ((0,2.44),(6.781,l)):
                     run=end-start
-                    f.glass(start+run*.5,(high+low)/2,.23,run,floor-.13,max(1,round(run/1.62)),'407481',.097,True)
+                    f.glass(start+run*.5,(high+low)/2,.23,run,floor-.13,max(1,round(run/1.62)),'407481',.097,True,
+                            transoms=((low+.49,None),))
                     f.box(start+run*.5,low+.49,.32,run,.073,.16,'708488','metal')
                 f.band(high-.11,.52,.27,1.26,WHITE,'frame')
                 continue
-            f.glass(l/2,(high+low)/2,.23,l,floor-.13,round(l/1.62),'407481',.097,True)
+            f.glass(l/2,(high+low)/2,.23,l,floor-.13,round(l/1.62),'407481',.097,True,
+                            transoms=((low+.49,None),))
             f.band(high-.11,.52,.27,1.26,WHITE,'frame')
             f.band(low+.49,.32,.073,.16,'708488','metal')
         # The visible corner glazing has narrow mullions and no outer
@@ -100,8 +102,10 @@ def reading_room(w,p,b,t):
         # Two upper floors. The transoms bracket the internal floor plate.
         for j in range(2):
             z=b+(j+.5)*(t-b)/2
-            f.glass((l+start)*.5,z,.16,l-start,(t-b)/2-.025,n,'4c7a86',.068)
-            for h in (-1.39,-.69,2.35):
+            bars=(-1.39,-.69,2.35)
+            f.glass((l+start)*.5,z,.16,l-start,(t-b)/2-.025,n,'4c7a86',.068,
+                    transoms=tuple((z+offset,None) for offset in bars))
+            for h in bars:
                 f.box((l+start)*.5,z+h,.27,l-start,.086,.15,'284151','metal')
             f.box((l+start)*.5,z+(t-b)/4,.27,l-start,.114,.19,'304855','metal')
         for i in range(n+1):

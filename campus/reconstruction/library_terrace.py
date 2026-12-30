@@ -286,11 +286,14 @@ def under(w,p):
                 if i==3 and j in (6,7):
                     g.box(u,2.679,.111,pitch,4.05,.384,'414548','slate')
                     continue
-                g.glass(u,2.675,.104,pitch+.004,4.022,1,'45707b' if (j+3*i)%7 else '547480',.061)
+                door=i==7 and j in (2,3,16,17)
+                bars=(1.546,3.461,3.114) if door else (1.546,3.461)
+                g.glass(u,2.675,.104,pitch+.004,4.022,1,'45707b' if (j+3*i)%7 else '547480',.061,
+                        transoms=tuple((h,None) for h in bars))
                 g.box(u,3.461,.214,pitch,.074,.122,'344b50','metal')
                 g.box(u,1.546,.201,pitch,.041,.074,'828b85','metal',1)
                 g.box(u-pitch/2,2.677,.191,.079,4.182,.187,'374e50','metal')
-                if i==7 and j in (2,3,16,17):
+                if door:
                     g.box(u,3.114,.24,pitch,.106,.144,'434745','metal')
                     g.box(u+(-1 if j%2 else 1)*(pitch*.5-.108),1.972,.317,.037,.65,.066,'cec5ae','metal',1)
                     g.box(u,LOW+.017,.313,pitch,.083,.434,'928b7b','metal')

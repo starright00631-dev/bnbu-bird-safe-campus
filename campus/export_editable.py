@@ -228,7 +228,7 @@ class Exchange:
             uv=local_uv(p,n,kind) if kind in TEXTURES else None
             self.primitive(extra,p,source.array(m['COLOR_0']),uv=uv)
             return
-        if not self.full:
+        if not self.full and not extra.get('form','').startswith('tree_'):
             # Preserve buildings, paths, water, palm foliage and every trunk
             # position. Suppress individual twig sprites in the smaller file.
             if kind=='sprays' or kind=='bark' and len(p)>120:return

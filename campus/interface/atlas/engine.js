@@ -1,4 +1,5 @@
 import * as THREE from 'three'
+import {MARKER,GLASS} from './study-math.js'
 import {detailScale} from './lens.js'
 import {windowBanks,reflectEye,paneTiles} from './mirrors.js'
 import {daylight} from './daylight.js'
@@ -93,6 +94,10 @@ export async function makeCampus(canvas, data, model, urlFor, onInvalidate) {
   const indirect=daylight(renderer,scene,shadow.depth,lowPower?512:1024)
   const uniforms = {
     ...maps,...indirect.uniforms,
+    studyActive:uniform(false),studyMarked:uniform(false),studySun:uniform(false),
+    studyRight:uniform(vec()),studyUp:uniform(vec()),studyNormal:uniform(vec()),studyCenter:uniform(vec()),
+    studySize:uniform(new THREE.Vector2()),studyIndex:uniform(GLASS.glass/GLASS.air),
+    dotGrid:uniform(new THREE.Vector2(MARKER.pitch,MARKER.diameter*.5)),
     shadowTexel:uniform(1/depthSize), shadowSlope:uniform(1), shadowBias:uniform(.14),
     panePlane:uniform(new THREE.Vector4()), paneCount:uniform(0),
     panePlanes:uniform(paneTiles.map(()=>new THREE.Vector4())),
@@ -201,6 +206,42 @@ export async function makeCampus(canvas, data, model, urlFor, onInvalidate) {
     uniforms.cloudShift.value=.88-Math.atan2(settings.sun[2],settings.sun[0])/(2*Math.PI)
     refresh()
   }
+  let studyFace=null, studyOverlay=null
+  // Only the selected glass gets the dielectric shader. The shared sky
+  // and cast shadows follow the same sun while the experiment is open.
+  function setStudy(config){
+    if(studyOverlay)studyOverlay.visible=false
+    uniforms.studyActive.value=!!config
+    if(!config){
+      studyFace=studyOverlay=null
+      light(mood)
+      onInvalidate()
+      return
+    }
+    const {normal,center,right,up,half,dots,solar,overlay}=config
+    studyOverlay=overlay
+    studyFace={normal,center,distance:center.dot(normal)}
+    uniforms.studyNormal.value.copy(normal)
+    uniforms.studyCenter.value.copy(center)
+    uniforms.studyRight.value.copy(right)
+    uniforms.studyUp.value.copy(up)
+    uniforms.studySize.value.set(...half)
+    uniforms.studyMarked.value=dots
+    uniforms.studySun.value=solar.y>0&&normal.dot(solar)>.000001
+    if(uniforms.sun.value.distanceToSquared(solar)>1e-12){
+      const keep=mood
+      light(solar.y>0?0:2)
+      mood=keep
+      uniforms.sun.value.copy(solar)
+      if(solar.y<=0)uniforms.sunlight.value.setScalar(0)
+      else {
+        const low=1-THREE.MathUtils.smoothstep(solar.y,0,.38)
+        uniforms.evening.value=low*.23
+        uniforms.sunlight.value.lerp(vec(1.03,.61,.29),low)
+      }
+    }
+    onInvalidate()
+  }
   light(0)
   function resize() {
     const w=canvas.clientWidth, h=canvas.clientHeight
@@ -261,6 +302,7 @@ export async function makeCampus(canvas, data, model, urlFor, onInvalidate) {
       if(flat)o.geometry=dist>58||extra||fast ? glass : b.original
       o.visible=yes
     }
+    if(studyOverlay)studyOverlay.visible=!extra
     signs.visible=!shadowPass && pass!=='window'
     sky.visible=!shadowPass
   }
@@ -377,9 +419,9 @@ export async function makeCampus(canvas, data, model, urlFor, onInvalidate) {
     uniforms.paneCount.value=0
     if(!fast){
       const high=quality==='high'&&!software
-      const faces=high && camera.position.y<Math.min(154,58*detailScale(camera.fov)) ?
+      const faces=studyFace?[studyFace]:high && camera.position.y<Math.min(154,58*detailScale(camera.fov)) ?
          findWindowBank(camera,frustum,data,plans,paneTiles.length) : []
-      localProbe(high,faces[0])
+      localProbe(high&&!studyFace,faces[0])
       if(faces.length)reflectWindows(faces)
     }
     const waterInView=camera.position.y>.3 && camera.position.y<420 &&
@@ -417,8 +459,11 @@ export async function makeCampus(canvas, data, model, urlFor, onInvalidate) {
     return {site:keyOf(object),point,normal:n,finish:object.userData.finish}
   }
   resize()
-  return {scene, camera, render, resize, hit, root,
+  return {scene, camera, render, resize, hit, root, setStudy,
+    studyGeometry:()=>({objects:all.filter(x=>data.sites[x.site]?.status!=='design'),
+                       crown:maps.crownMap.value,spray:maps.sprayMap.value}),
     get stats(){return {...rendered,quality,software,plans,mood}},
+    get studying(){return !!studyFace},
     get plans(){return plans},
     set plans(value){plans=value;refresh();onInvalidate()},
     get quality(){return quality},

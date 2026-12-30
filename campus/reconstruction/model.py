@@ -260,6 +260,7 @@ class BinaryScene:
             attrs=dict(TRANSLATION=self.attr(a[:,:3]),ROTATION=self.attr(a[:,3:7]),
                        SCALE=self.attr(a[:,7:10]),_COLOR_0=self.attr(a[:,10:13]))
             self.node(key,kind,lod,self.templates[form,kind],extensions=dict(EXT_mesh_gpu_instancing=dict(attributes=attrs)))
+            self.doc['nodes'][-1]['extras']['form']=form
         self.doc['buffers']=[dict(byteLength=len(self.data))]
         head=json.dumps(self.doc,ensure_ascii=False,separators=(',',':')).encode()
         head+=b' '*(-len(head)%4)

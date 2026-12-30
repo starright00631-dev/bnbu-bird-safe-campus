@@ -122,6 +122,15 @@ The license beside each photo applies to that photo. The 3D geometry is a separa
 <h2>Architecture and landscape</h2>
 <p>Links lead to the original photos, designs and maps. The viewer renders new geometry locally.</p>
 <ol>{''.join(items)}</ol>
+<h2>Window lab</h2>
+<p>V16, the Learning Resource Centre and the T29 to T8 crossing are reconstructed study areas.
+There are no measured collision rates. Open the
+<a href="https://github.com/starright00631-dev/bnbu-bird-safe-campus/blob/main/campus/EXTERIOR_REFERENCES.md#window-lab">experiment guide</a>
+for assumptions and limitations.</p>
+<ul><li><a href="https://gml.noaa.gov/grad/solcalc/solareqns.PDF">NOAA solar position equations</a></li>
+<li><a href="https://www.pbr-book.org/4ed/Reflection_Models/Specular_Reflection_and_Transmission">Fresnel reflection</a></li>
+<li><a href="https://diglib.eg.org/items/b5d756ee-0ab3-436e-a5cb-617d50df78fb">Runions, Lane and Prusinkiewicz on tree growth</a></li>
+<li><a href="https://abcbirds.org/strategies/solutions-for-homes/">American Bird Conservancy on exterior window markers</a></li></ul>
 <h2>Rendering</h2><pre>{escape(three)}</pre></html>"""
     (PACKAGE / "credits.html").write_bytes(html.encode("utf8"))
 

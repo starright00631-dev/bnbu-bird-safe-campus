@@ -1,4 +1,6 @@
 const strokes = {
+  lab:'M8 3h8m-6 0v6l-6 10q-1 2 2 2h12q3 0 2-2L14 9V3M8 13q2-1 4 0t4 0M10 17h.1m4 1h.1',
+  play:'M6 4v16l13-8Z',
   compare:'M12 2v20M9 4H3v16h6M15 4h6v16h-6M3 16l5-6 2 2M15 14l2-2 4 5M17 8v.1',
   camera:'M2 8h4l2-4h8l2 4h4v12H2ZM16 13a4 4 0 1 1-8 0 4 4 0 0 1 8 0Z',
   menu:'M3 5h18M3 12h18M3 19h18',

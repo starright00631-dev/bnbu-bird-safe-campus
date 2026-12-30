@@ -8,9 +8,11 @@ from shapely.geometry import LineString, Polygon, Point, box
 from scipy.spatial import ConvexHull
 from .model import TAU, shift, sin, cos, shade, path_points, parts
 from .catalogue import BASE, WAYS, shape
+from . import canopy
 
 def specimen(form):
     """Reusable templates. Trunk and crown axes are Z-up in the glTF parent."""
+    if form.startswith('tree_'):return canopy.template(form)
     rng=random.Random(8013+sum(ord(v) for v in form))
     triangles=[]
     def tri(a,b,c):
@@ -197,7 +199,10 @@ def tree(w,p,h,base=.02,style='broad',group=None):
     # The design presents an open lawn along the main approach to the
     # north library. Keep its entrances and amphitheatre visible.
     if 1494 < y < 1578 and abs(x+158+(y-1494)*.5) < 5+(y-1494)*.25 and not blossom:return
-    w.pole(p,base-.22,base+z,trunk,bark,'bark')
+    profile=None if palm else canopy.form_id(x,y,thin)
+    # Stop the trunk inside the growing crown instead of continuing a
+    # constant-diameter pole through its upper branches.
+    w.pole(p,base-.22,base+z-(foliage*.417 if profile else 0),trunk,bark,'bark')
     if palm:
         w.pole(p,base+z-.83,base+z+.074,trunk*1.32,'7e844c','bark')
         for j in range(1,round(z/.38)):
@@ -205,15 +210,18 @@ def tree(w,p,h,base=.02,style='broad',group=None):
         for form,lod in [('palm',0),('pinne',2)]:
             w.item(form,p,base+z,width,depth,foliage,green,a,'palm',lod)
     else:
-        w.item('limbs',p,base+z,width,depth,foliage,bark,a,'bark',2)
-        w.item('oak' if not thin else 'evergreen',p,base+z,width*.935,depth*.935,foliage*.941,green,a,'leaves')
-        w.item('sprig',p,base+z,width,depth,foliage,green,a,'sprays',2)
+        if profile:
+            width=canopy.crown(w,profile,p,base,z,width,depth,foliage,a,bark,green)
+        else:
+            w.item('limbs',p,base+z,width,depth,foliage,bark,a,'bark',2)
+            w.item('oak' if not thin else 'evergreen',p,base+z,width*.935,depth*.935,foliage*.941,green,a,'leaves')
+            w.item('sprig',p,base+z,width,depth,foliage,green,a,'sprays',2)
         if blossom:
             for k in range(8):
                 pt=shift(p,a+k*2.4,width*rng.uniform(.21,.36))
                 w.item('blossoms',pt,base+z+rng.uniform(-.05,.32)*foliage,width*.317,depth*.297,foliage*.29,
                        rng.choice(('e28196','df86a9','d56288','ef9cb3')),a+k,'leaves',2)
-    w.trees.append([round(x,2),round(y,2),round(base,2),round(h,1),round(width,1),style])
+    w.trees.append([round(x,2),round(y,2),round(base+w.datum,2),round(h,1),round(width,1),style])
 
 def shrub(w,p,h,b,col,form='bush',width=None,lod=2):
     a=w.rng.uniform(0,TAU)

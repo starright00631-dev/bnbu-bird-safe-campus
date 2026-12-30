@@ -26,14 +26,28 @@ class Elevation:
         self.w.box(self.at(x,d),z,length,depth,height,col,self.a,mat,lod)
     def band(self,z,d,h,depth,col,mat='surface',lod=0):
         self.box(self.l/2,z,d,self.l,h,depth,col,mat,lod)
-    def glass(self,x,z,d,length,h,n=1,col=GLASS,div=.06,split=False,lod=0):
+    def glass(self,x,z,d,length,h,n=1,col=GLASS,div=.06,split=False,lod=0,*,transoms=()):
         if length<.13 or h<.1:return
         # Vary panes independently as blinds and different sky views break the reflection.
         pitch=length/n
+        # A dark horizontal bar separates the two panes behind it. Preserve
+        # the original tint draw per bay and keep the joints within the bar.
+        # Heights are local to this elevation. The second entry limits a
+        # transom to one light, as on the asymmetric V16 balcony windows.
+        cuts=list(transoms)
+        if split and self.w.key in ('V16','T29','T8','T29_SSAC_PODIUM','LRC'):
+            cuts.append((z+h*.22,None))
         for k in range(n):
             mid=x-length/2+(k+.5)*pitch
             tint=shade(col,self.w.rng.choice((.86,1,1,1.09,1.18,.96)))
-            self.box(mid,z,d,pitch-.012,h,.095,tint,'glass',lod)
+            heights=sorted({level for level,index in cuts
+                            if index in (None,k) and abs(level-z)<h*.5-.04})
+            low=z-h*.5
+            for high in heights:
+                self.box(mid,(low+high-.006)*.5,d,pitch-.012,high-low-.006,.095,tint,'glass',lod)
+                low=high+.006
+            high=z+h*.5
+            self.box(mid,(low+high)*.5,d,pitch-.012,high-low,.095,tint,'glass',lod)
             self.box(mid-pitch/2,z,d+.049,div,h+.04,.102,METAL,'metal',max(lod,1))
         self.box(x+length/2,z,d+.05,div,h+.04,.102,METAL,'metal',max(lod,1))
         if split:

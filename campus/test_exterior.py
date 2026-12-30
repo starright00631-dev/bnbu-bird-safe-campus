@@ -104,6 +104,33 @@ class CampusTest(unittest.TestCase):
         self.assertEqual(north,[(1.297,3.218),(3.218,5.14)])
         self.assertFalse(any(abs(t-lower[2])<.05 and width>10 and 150<p[0]<204 for p,q,b,t,width in flights))
 
+    def test_crown_structure(self):
+        from reconstruction.canopy import grow, stand, template
+        self.assertEqual(stand(328, 89), 'court')
+        self.assertEqual(stand(333, 124), 'wood')
+        self.assertEqual(stand(198, -45), 'beds')
+        self.assertEqual(stand(5, 36), 'clock')
+        self.assertIsNone(stand(542, 1173))
+        forms = {node['extras'].get('form', '') for node in self.glb['nodes'] if 'extras' in node}
+        profiles = [key[10:] for key in forms if key.startswith('tree_leaf_')]
+        self.assertGreaterEqual(len(profiles), 8)
+        for profile in profiles:
+            nodes, parent, weight = grow(profile)
+            self.assertEqual(len(nodes), weight[0])
+            self.assertGreater(len(nodes), 40)
+            self.assertTrue(all(p < i and weight[p] > weight[i] for i, p in enumerate(parent) if i))
+            for layer in ('leaf', 'wood', 'tips'):
+                key = f'tree_{layer}_{profile}'
+                self.assertIn(key, forms)
+                p = template(key)
+                self.assertTrue(np.isfinite(p).all())
+                self.assertEqual(len(p) % 6, 0)
+            self.assertEqual(len(template('tree_wood_'+profile)), (len(nodes)-1)*30)
+        # A seed can be regenerated independently of the order of the trees.
+        sample = grow(profiles[0])[0].copy()
+        grow.cache_clear()
+        np.testing.assert_array_equal(sample, grow(profiles[0])[0])
+
     def test_plant_clearance(self):
         trees=self.data['trees']
         self.assertGreater(len(trees),600)

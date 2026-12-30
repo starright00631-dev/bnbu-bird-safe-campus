@@ -1,6 +1,6 @@
 import {photoComparison, saveView} from './photographs.js'
 import {unpack,galleryAssets} from './assets.js'
-import {storageKey} from './visits.js'
+import {visitFiles} from './visits.js'
 import {makeCampus} from './engine.js'
 import {Navigation,toLocal} from './navigation.js'
 import {Locator,Markers,short} from './map.js'
@@ -9,6 +9,8 @@ import {$,label,head,action,external,sourceList,siteNote,district,status} from '
 import {finder} from './find.js'
 import {fieldbook} from './field.js'
 import {nearbyTour,tourList} from './tour.js'
+import {studySites} from './study-field.js'
+import {windowStudy} from './study.js'
 import {tangent} from './lens.js'
 
 // Preserve separate street, shop, and garden walk starts at multi-level sites.
@@ -54,13 +56,15 @@ function failed(err){
    if(figures.length)block.insertAdjacentHTML('beforeend','<h2>'+t('Campus views','校园视角')+'</h2><div class="static-grid">'+figures.join('')+'</div>')
  }
  try{
-   const raw=localStorage.getItem(storageKey)
-   if(raw){
+   const files=visitFiles()
+   for(const [i,{raw}] of files.entries()){
      const link=document.createElement('a')
      link.href=URL.createObjectURL(new Blob([raw],{type:'application/json'}))
-     link.download='BNBU-visits-recovery.json'
+     const suffix=files.length>1?'-'+(i+1):''
+     link.download='BNBU-visits-recovery'+suffix+'.json'
      link.textContent=t('Download saved field notes','下载已保存的巡查记录')
-     link.id='recover'
+     if(suffix)link.textContent+=' '+(i+1)
+     link.id=i?'recover-'+i:'recover'
      block.prepend(link)
    }
  }catch{ /* Private browsing can disable local storage. */ }
@@ -77,7 +81,7 @@ async function boot(){
  const {preview}=galleryData
  const {data,model,urlFor,photos}=await unpack()
  $('loading').textContent=t('Building the lakeside view…','正在绘制湖畔…')
- let nav,book,compare
+ let nav,book,compare,study
  const engine=await makeCampus(canvas,data,model,urlFor,()=>nav?.request())
  const cams=Object.keys(data.cameras)
  const state={station:'lake',selected:null,place:null,drawLabels:false,drawPins:true,picking:false,
@@ -125,7 +129,7 @@ async function boot(){
  }})
  function focus(){canvas.focus({preventScroll:true})}
  function locate(){
-   if(!state.started)return
+   if(!state.started||study?.active)return
    const zoom=nav.lens?tangent(nav.wide)/tangent(nav.camera.fov):1
    const text=nav.lens && Math.abs(zoom-1)>.023 ?(zoom<10?zoom.toFixed(1):Math.round(zoom))+'×':'360°'
    if($('lens').textContent!==text)$('lens').textContent=text
@@ -237,6 +241,7 @@ async function boot(){
      <div class="actions">${action('look','orbit',t('View building','查看建筑'))}${action('walk','walk',t('Walk here','前往步行'))}</div>
      ${(approaches[id]||[]).filter(key=>data.cameras[key]).map(key=>`<div class="actions">${action('approach-'+key,onFoot.has(key)?'walk':'orbit',title(data.cameras[key]))}</div>`).join('')}
      ${actions}
+     ${studySites[id]?`<div class="actions">${action('lab','lab',t('Try Window lab','打开玻璃实验'))}</div>`:''}
      <h3>${t('What to look for','建筑特征')}</h3>
      <p>${esc(siteNote(s,t))}</p>
      ${s.alias?`<p class="fine">v89 · ${esc(s.alias)}</p>`:''}
@@ -303,6 +308,7 @@ async function boot(){
    focus()
  }
  function pick(x,y){
+   if(study?.active){study.pick(x,y);return}
    if(compare?.active||book.editing)return
    if(!gallery.hidden||map.large||!options.hidden||!$('matches').hidden){clear();return}
    const hit=engine.hit(x,y)
@@ -357,6 +363,7 @@ async function boot(){
    options.innerHTML=head(t('Explore BNBU','探索北师港浸大'),t)+`<div class="body">
      <p>${t('Drag to orbit. Scroll or pinch to zoom. Right-drag or use two fingers to slide. Select a building to inspect it.','拖动环绕，滚轮或双指缩放。按住鼠标右键或双指拖动平移。点选建筑查看详情。')}</p>
      <p>${t('360° locks your position. Drag to look around, then pinch or scroll over a window to inspect it. Press Esc to leave. Open Campus views for the university’s online photo tour.','选择 360° 固定位置，拖动画面环顾四周，双指或滚轮对准窗户放大，按 Esc 退出。在校园视角中可打开学校的在线实景导览。')}</p>
+     <p>${t('Open Window lab to test glass near Arts Hill, the library or the T29–T8 bridge. Try several headings and compare the reflections. Simulations stay separate from field notes.','打开玻璃实验，测试艺峯附近、图书馆或 T29–T8 连桥的玻璃。尝试更换飞行方向并比较反射。模拟与巡查记录分开保存。')}</p>
      <p>${t('Select Walk and use WASD, arrows or the on-screen stick. Hold Shift to move faster. The compass turns you north.','选择步行，使用 WASD、方向键或屏幕摇杆移动。按住 Shift 加速。点击指南针转向北方。')}</p>
      <p>${t('Use / to search and Esc to close a panel. Select the bird to return to the lake.','按 / 搜索，按 Esc 关闭面板。点击小鸟返回湖畔。')}</p>
      ${action('reset','home',t('Return to the lake','返回湖畔'),'full')}
@@ -372,6 +379,8 @@ async function boot(){
      </details></div>`
  }
 
+ study=windowStudy({engine,data,canvas,nav,t,clear,refresh})
+ $('labOpen').onclick=()=>study.open(studySites[state.selected])
  compare=photoComparison({photos,canvas,data,nav,engine,t,clear,toast})
  $('compare').onclick=()=>compare.open(state.station)
  $('brand').onclick=()=>preset('lake')
@@ -438,6 +447,7 @@ async function boot(){
     const cmd=e.target.closest('button')?.dataset.action
     if(cmd==='close')clear()
     if(cmd?.startsWith('approach-'))return approach(cmd.slice(9))
+    if(cmd==='lab')return study.open(studySites[state.selected])
     if(cmd==='look'){
        const s=state.selected
        if(clear()){nav.jump(data.sites[s].view);focus()}
@@ -486,6 +496,10 @@ async function boot(){
  }
  document.addEventListener('keydown',e=>{
    if(e.isComposing||e.ctrlKey||e.altKey||e.metaKey)return
+   if(study.active){
+     if(e.key==='Escape')study.close()
+     return
+   }
    if(compare.active){
      if(e.key==='Escape')compare.close()
      return
@@ -502,7 +516,7 @@ async function boot(){
      $('query').focus()
    }
  })
- window.addEventListener('resize',()=>engine.resize())
+ window.addEventListener('resize',()=>{engine.resize();study.resize()})
  canvas.addEventListener('webglcontextlost',e=>{
    e.preventDefault()
    toast(t('3D graphics paused. Save your notes and reload.','画面已暂停。请保存记录后刷新。'))
@@ -516,7 +530,7 @@ async function boot(){
     get status(){return {
        ready:state.started,frames:countFrames,firstPaint,model:data.version,sites:Object.keys(data.sites).length,
        view:nav.view,station:state.station,walk:nav.walk,lens:nav.lens,flying:!!nav.flight,site:state.selected,
-       comparison:compare.active?compare.reference:null,picking:state.picking,visits:book.records.length,lang,...engine.stats
+       study:study.status,comparison:compare.active?compare.reference:null,picking:state.picking,visits:book.records.length,lang,...engine.stats
     }}
  }
 }

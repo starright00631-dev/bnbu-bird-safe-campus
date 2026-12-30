@@ -120,7 +120,11 @@ def window(f,x,pitch,y,k,opening,jamb,j):
     sign=1 if j%2 else -1
     x+=(-.045 if j%2 else .045)*pitch
     shade_color='476172' if j%3 else '425966'
-    f.glass(x,y,dist,glass,2.191,2,shade_color,.062)
+    bars=[]
+    if f.w.key=='V16':
+        bars.append((y+.542,1 if sign>0 else 0))
+        if not opening:bars.append((y-.539,None))
+    f.glass(x,y,dist,glass,2.191,2,shade_color,.062,transoms=bars)
     f.box(x+glass*sign*.47,y,dist+.046,.103,2.186,.168,'55585a','metal')
     f.box(x+glass*.218*sign,y+.542,dist+.084,glass*.451,.063,.087,'333e44','metal',1)
     if not opening:

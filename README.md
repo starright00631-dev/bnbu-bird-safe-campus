@@ -2,15 +2,22 @@
 
 [Open the campus in 3D](https://starright00631-dev.github.io/bnbu-bird-safe-campus/) · [Research viewer](https://starright00631-dev.github.io/bnbu-bird-safe-campus/research.html) · [Downloads](https://github.com/starright00631-dev/bnbu-bird-safe-campus/releases/latest)
 
-This project aims to reduce bird collisions with glass at BNBU in Zhuhai. Use the campus model to plan observations. There are currently no verified BNBU collision counts. Modelled glass and simulated visits are kept separate from measured panes and field records.
+Use this campus model to plan where to look for reflections and where to check for bird strikes at BNBU in Zhuhai. **There are no verified BNBU collision counts in this project.** The experiment can help you choose a field observation. It cannot tell you how likely a bird is to hit a window.
 
-Evidence-led research to explain **where, why and under what conditions birds collide with glass**, and to compare interventions for existing façades. The goal is a transparent, testable decision system—not a single opaque risk score or an unsupported end-to-end claim.
+## Try a window
 
-> **Status (2026-11-23).** The BNBU pane pilot has executable intake, synthetic monitoring and a source-linked assessment. BNBU field validation and treatment evaluation are pending. The pinned UBC model remains a descriptive benchmark after its held-out comparison with the exposure-only baseline.
+![Window lab showing a flight path, sunlight and its reflection at V16](docs/window-lab.jpg)
 
-## Explore the 3D campus
+1. [Open the 3D campus](https://starright00631-dev.github.io/bnbu-bird-safe-campus/) and choose **Window lab** (the flask). The experiment stays off until you open it.
+2. Pick **V16** by Arts Hill, **LRC** by the lake, or **T29 – T8** by the bridge. Tap a glass section or use the arrows. Choose **Bird view** to see the reflection from the starting point.
+3. Change the date and local time. **Find a glint** looks for a position where the sun reflects toward the start. Choose **Run flight** to see what a straight path reaches first. **Turn** changes the direction.
+4. Select **Keep as A**, change one setting and compare the readings. **Save trial** downloads a file you can reopen with the same model. **Exterior dots** previews their appearance. It has no effect on the calculations.
 
-Open `dist/BNBU/index.html` after a local build, or extract `BNBU.zip` and open `BNBU/index.html`. Search for a building, compare a saved view with a photo, walk the campus or keep local field notes. The [exterior model guide](campus/EXTERIOR_REFERENCES.md) covers the 3D files, build commands, references and what still needs field measurement.
+[How the experiment works](campus/EXTERIOR_REFERENCES.md#window-lab) explains the assumptions behind the glass, plants and paths. Use **Field notes** for actual searches only. Those records stay on your device and are separate from experiments. Export a backup before changing devices.
+
+## Explore the campus offline
+
+Extract [BNBU.zip](https://github.com/starright00631-dev/bnbu-bird-safe-campus/releases/latest/download/BNBU.zip) and open `BNBU/index.html`. For a local build open `dist/BNBU/index.html`. Search for a building, compare a saved view with a photo, or walk the campus. See the [exterior model guide](campus/EXTERIOR_REFERENCES.md) for build commands, sources and what still needs measuring.
 
 ## Model architecture
 
@@ -27,6 +34,8 @@ The output is a **pathway profile plus an evidence-gated intervention comparison
 
 | Code | Responsibility |
 |---|---|
+| `campus/interface/atlas/study*.js` | Opt-in window simulation in the 3D viewer |
+| `campus/reconstruction/canopy.py` | Reproducible branch growth at the three study areas |
 | `birdglass/scene_optics.py` | Finite-pane reflection/transmission geometry |
 | `birdglass/vision.py` | Measured-input spectra and species cone catches |
 | `birdglass/control.py`, `contact.py`, `pose_contact.py` | Flight-control/contact mechanics |

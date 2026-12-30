@@ -154,7 +154,7 @@ jobs:
           python campus/audit_facades.py --report dist/qa/exterior/window-rhythm.json
           python campus/fit_photos.py --report dist/qa/exterior/photo-fit.json
           python campus/audit_walks.py --report dist/qa/exterior/walk-geometry.json
-          node --test campus/interface/atlas/tests.mjs
+          node --test campus/interface/atlas/tests.mjs campus/interface/atlas/study.test.mjs
           python -m pytest tests/test_campus_visits.py
           python campus/interface/package_exterior.py
       - name: Install Chromium for actual interface QA

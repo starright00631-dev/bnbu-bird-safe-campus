@@ -177,9 +177,10 @@ def clock_bridge(w):
     w.slab(strip(shift(end,a,-.021),finish,4.354),HIGH+.063,HIGH+.082,'bc5846','paving')
     for s in (-1,1):
         q=shift(end,a,0,s*2.214)
-        for h,b,d,col,mat in ((.16,.163,.137,'d6d3c4','stone'),(.672,.949,.032,'699194','balustrade'),(1.152,.056,.073,'898883','metal')):
+        for h,b,d,col,mat in ((.16,.163,.137,'d6d3c4','stone'),(1.152,.056,.073,'898883','metal')):
             w.box(shift(q,a,2.8),HIGH+h,5.6,d,b,col,a,mat)
         for j in range(4):
+            w.box(shift(q,a,1.4*(j+.5)),HIGH+.672,1.357,.032,.949,'699194',a,'balustrade')
             w.pole(shift(q,a,1.4*(j+1)),HIGH+.142,HIGH+1.162,.026,'59605d','metal')
 
 

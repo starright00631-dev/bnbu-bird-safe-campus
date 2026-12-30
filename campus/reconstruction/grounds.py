@@ -51,8 +51,11 @@ def span(w,points,width,level,balustrade=True,paved=True,pillars=True,openings=N
                 v=edge.project(Point(piece.coords[-1]))
                 if balustrade:
                     w.bar(pt(u,1.08),pt(v,1.08),.082,.067,'82888b','metal')
-                    w.bar(pt(u,.53),pt(v,.53),.037,.94,'6c929b','balustrade')
                     count=max(1,math.ceil(piece.length/1.85))
+                    pitch=(v-u)/count
+                    for j in range(count):
+                        w.bar(pt(u+j*pitch+.024,.53),pt(u+(j+1)*pitch-.024,.53),
+                              .037,.94,'6c929b','balustrade')
                     for j in range(count+1):
                         r=pt(u+j*(v-u)/count,0)
                         w.pole(r,r[2],r[2]+1.08,.033,'6d7e86','metal',1)

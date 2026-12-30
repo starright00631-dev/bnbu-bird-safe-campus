@@ -11,7 +11,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 from datetime import datetime, timezone
-from math import acos, asin, atan2, cos, degrees, floor, radians, sin
+from math import acos, asin, atan2, cos, degrees, radians, sin
 from typing import Sequence
 
 import numpy as np
@@ -58,8 +58,8 @@ def solar_position_enu(when: datetime, latitude_deg: float,
 
     utc = when.astimezone(timezone.utc)
     year = utc.year
-    start = datetime(year, 1, 1, tzinfo=timezone.utc)
-    day_of_year = (utc - start).total_seconds() / 86400.0 + 1.0
+    # The fraction of the UTC day is added by the hour term in gamma.
+    day_of_year = utc.timetuple().tm_yday
     hour = (utc.hour + utc.minute / 60.0 + utc.second / 3600.0
             + utc.microsecond / 3.6e9)
 

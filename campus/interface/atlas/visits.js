@@ -87,11 +87,36 @@ export function newId(){
  return 'visit-'+Array.from(bytes,b=>b.toString(16).padStart(2,'0')).join('')
 }
 
+// Old pins may sit on a different surface after a rebuild. Keep those
+// bytes available for export and never assign them to the new geometry.
+export function visitFiles(){
+ const files=[]
+ for(let i=0;i<localStorage.length;i++){
+   const key=localStorage.key(i)
+   if(key?.startsWith(storageKey+'.')&&/^[a-f0-9]{64}$/.test(key.slice(storageKey.length+1)))files.push(key)
+ }
+ return [storageKey,...files].map(key=>({key,raw:localStorage.getItem(key)})).filter(f=>f.raw!==null)
+}
+
 export function notebook(data){
- let items=[],saved=null,problem=null
+ let items=[],saved=null,problem=null,key=storageKey,previous=[]
  try{
-    saved=localStorage.getItem(storageKey)
-    if(saved!==null)items=merge(saved,[],data).records
+    const files=visitFiles()
+    const scoped=storageKey+'.'+data.model.sha256
+    const base=files.find(f=>f.key===storageKey)
+    if(files.some(f=>f.key===scoped))key=scoped
+    else if(base){
+      try{items=merge(base.raw,[],data).records}
+      catch(e){
+        if(e.code!=='model')throw e
+        key=scoped
+      }
+    }
+    previous=files.filter(f=>f.key!==key)
+    saved=localStorage.getItem(key)
+    if(saved!==null){
+      if(key!==storageKey)items=merge(saved,[],data).records
+    }
     else{
       localStorage.setItem(storageKey+'.test','1')
       localStorage.removeItem(storageKey+'.test')
@@ -101,9 +126,9 @@ export function notebook(data){
     const raw=encode(records,true)
     if(!problem){
       try{
-        if(localStorage.getItem(storageKey)!==saved)problem='changed'
+        if(localStorage.getItem(key)!==saved)problem='changed'
         else{
-          localStorage.setItem(storageKey,raw)
+          localStorage.setItem(key,raw)
           saved=raw
         }
       }catch{problem='storage'}
@@ -111,6 +136,7 @@ export function notebook(data){
     items=records
  }
  return {
+   get previous(){return previous},
    get items(){return items},
    get problem(){return problem},
    commit,

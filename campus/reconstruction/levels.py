@@ -55,7 +55,11 @@ def slope_rail(w,p,q,b,t,glass=False,solid=False,metal='8a8e8b',h=1.064):
     for z in ((h,.112) if glass else (h,.692,.338,.127)):
         w.bar((*p,b+z),(*q,t+z),.065,.067 if z==h else .036,metal,'metal')
     if glass:
-        w.bar((*p,b+.554),(*q,t+.554),.046,.892,'66888e','balustrade')
+        def glass_end(u):
+            return (*shift(p,a,u),b+(t-b)*u/length+.554)
+        for i in range(n):
+            w.bar(glass_end(i*length/n+.02),glass_end((i+1)*length/n-.02),
+                  .046,.892,'66888e','balustrade')
     for i in range(n+1):
         z=b+i*(t-b)/n
         u=shift(p,a,length*i/n)

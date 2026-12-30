@@ -16,6 +16,32 @@ Extract `BNBU.zip` and open `BNBU/index.html` in a WebGL 2 browser. The model, t
 
 The numbered galleries open at image 1. Select the frame number in the gallery. Building names in the table combine the published campus guide with local orientation. Some photos lack printed labels.
 
+## Window lab
+
+Select the flask to begin. The ordinary campus view loads without starting ray tests or drawing a bird. Only the selected glass section receives the experimental reflection. Exit or press Escape to restore your previous view. Building cards for the study sites also have a shortcut.
+
+**A first comparison.** Leave V16 on its opening pane. Press **Keep as A**, then **Find a glint**. This deliberately places the start where a reflection of the sun can reach it. Compare the reflection map and the glint indicator. Change **Turn** and try **Run flight**. The path can now miss that pane and meet another surface. A clear line to a shiny surface does not predict a bird's decision.
+
+| Study area | Selectable model sections | What shapes the reflections |
+| --- | ---: | --- |
+| V16 by Arts Hill | 660 | Lawn side and woodland end. The lawn has scattered young trees with a planted edge and denser woods beyond. |
+| Learning Resource Centre | 1,952 | Lake, court, stair and roof garden sides. Water, parallel planted beds in the teaching court and low planting along the terraces present different sight lines. |
+| T29 to T8 | 719 | Glass between the bridge posts, platform edge, T8 and T29 windows and glass below the platform. A group of trees by the clock gives way to the more open roof garden. |
+
+These are 3,331 **model sections** on eleven faces or groups. Their IDs refer to this particular 3D asset. The locations and planting patterns draw on the [UIC tour](https://www.4dmodel.com/UICcode/code/#/list), [Campus View](https://www.bnbu.edu.cn/en/info/1058/11124.htm) (especially 21 and 30) and [Living Area](https://www.bnbu.edu.cn/en/info/1058/11129.htm) (4, 17 and 19). The clock-side crossing is separate from the T4 dining terraces. Photographs constrain visible features. Individual roots, crown shape, foliage density, species, heights and pane dimensions still need ground checks.
+
+The generator grows branches toward unoccupied points inside each crown, following the principle in [Runions, Lane and Prusinkiewicz](https://diglib.eg.org/items/b5d756ee-0ab3-436e-a5cb-617d50df78fb). A fixed seed makes it possible to repeat the same scene. Lower branches thicken as they support more tips. Small sprays, trunk geometry and the transparent gaps in leaf textures also participate in the reflection and flight tests.
+
+### What the numbers mean
+
+* **Sunlight** uses [NOAA's approximate solar equations](https://gml.noaa.gov/grad/solcalc/solareqns.PDF), Zhuhai time (UTC+8) and a grid correction for UTM 49N. The daily strip checks the centre of the selected pane every five minutes. The direct-sun reading uses the [unpolarized Fresnel equations](https://www.pbr-book.org/4ed/Reflection_Models/Specular_Reflection_and_Transmission) for a single uncoated air-to-glass boundary with indices 1 and 1.52. The fraction relative to direct normal light also includes the angle of incidence and modelled shadow. Cloud, dirt, coatings and multiple panes are unknown.
+* **Glint** checks the centre and eight points around a solar disc with a 0.266° radius. A ray must reflect inside the selected rectangle, with both paths clear. An edge may be lit while the centre is shaded. The search samples positions and times. A missed glint cannot rule out all reflections.
+* **Reflection at launch** samples a 14 × 20 grid on the glass. Each cell looks for a clear path from the start and then the first surface along the reflected ray, up to 180 m. Open means the ray reached that limit. Plants is a share of surface samples, never a probability. The 3D view illustrates the scene and does not simulate avian colour perception or light intensity at the retina.
+* **Flight** treats the start as a point. Zero turn aims at the pane centre. The point flies at constant speed to the first model intersection, up to 2 m past the target plane or 8 m beyond the starting distance, whichever comes first. Speed changes the time only. The 25 headings test turns from −24° to +24° at 2° intervals. They are equally spaced examples with no observed distribution, body size, avoidance or injury model.
+* **Exterior dots** previews 6 mm dots on a 50 mm grid. Use **Close up** to inspect them. Calculations continue to use bare glass. See [American Bird Conservancy guidance](https://abcbirds.org/strategies/solutions-for-homes/) for the general principle of marking exterior surfaces. The viewer cannot establish how well a treatment works here.
+
+**Save trial** exports one or two simulated conditions in `bnbu-window-simulation/1` JSON, including the model hash, glass geometry, flight, solar angles, reflection grid and headings. **Open trial** accepts matching geometry and recomputes the results from the input settings. A trial file cannot be imported into **Field notes**. If the model changes, the notes panel offers a separate export for older records. Keep the matching release for replay and check actual panes on site before recording a field ID.
+
 ## Coordinates and coverage
 
 The model covers 61 sites, including all 41 earlier lookup IDs. Its catalogue distinguishes 48 mapped sites, two inferred sites, nine under development and two design concepts. The northern proposals should be read with their status labels.
@@ -80,7 +106,7 @@ blender --background --factory-startup --python campus/blender_scene.py -- --reo
 
 ```sh
 python campus/test_exterior.py
-node --test campus/interface/atlas/tests.mjs
+node --test campus/interface/atlas/tests.mjs campus/interface/atlas/study.test.mjs
 python campus/audit_exterior.py
 python campus/audit_facades.py --report dist/qa/exterior/window-rhythm.json
 python campus/fit_photos.py --report dist/qa/exterior/photo-fit.json

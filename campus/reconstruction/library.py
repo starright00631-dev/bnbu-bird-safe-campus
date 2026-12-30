@@ -88,7 +88,9 @@ def lobby(w,f,b,t):
     for j in range(18):
         u=start+(j+.5)*pitch
         color=('334956','274553','384f58','2b4952','263d49')[j%5]
-        f.glass(u,(SQUARE+b)/2-.149,.005,pitch-.012,b-SQUARE-.314,1,color,.04)
+        bars=[(8.377,None)] if j in (10,11,13,16,17) else []
+        if j in (11,16):bars.append((7.135,None))
+        f.glass(u,(SQUARE+b)/2-.149,.005,pitch-.012,b-SQUARE-.314,1,color,.04,transoms=bars)
         f.box(u-pitch*.5,7.764,.062,.066,5.204,.131,'898d8b','metal')
         if j in (10,11,13,16,17):
             f.box(u,8.377,.072,pitch,.078,.103,'24303a','metal')

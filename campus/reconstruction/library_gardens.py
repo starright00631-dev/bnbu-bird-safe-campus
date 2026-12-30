@@ -132,8 +132,10 @@ def frontage(w,f,t,west):
     z=SQUARE
     for low,high in ((.935,z),(z,t)):
         n=round(f.l/1.683)
-        f.glass(f.l*.5,(low+high)*.5,.058,f.l,high-low-.082,n,'416273',.065)
-        for h in ((high-1.536,low+.7) if low<1 else (high-1.412,)):
+        bars=(high-1.536,low+.7) if low<1 else (high-1.412,)
+        f.glass(f.l*.5,(low+high)*.5,.058,f.l,high-low-.082,n,'416273',.065,
+                transoms=tuple((h,None) for h in bars))
+        for h in bars:
             f.band(h,.139,.063,.124,'2e4650','metal')
         f.band(high-.158,.269,.323,.808,'edeae1','frame')
     # Square pillars occur only behind the projecting wing at the

@@ -1,0 +1,133 @@
+"""Local tree forms for the three glazing study areas.
+
+Tree centres come from the district builders. The shape of each crown is
+synthetic. A space-colonisation step grows branches towards clouds of buds.
+A common skeleton drives wood, distant foliage and the close leaf sprays.
+No field species identification or site measurements are implied.
+"""
+from functools import lru_cache
+from math import cos, sin, tau, floor
+import numpy as np
+
+
+def stand(x,y):
+    if 290 < x < 382 and 45 < y < 153:
+        return 'wood' if y>114 else 'court'
+    if 178 < x < 237 and -62 < y < -16:
+        return 'beds'
+    if 90 < x < 188 and -118 < y < 1:
+        return 'beds'
+    if -21 < x < 44 and 13 < y < 88:
+        return 'clock' if x<16 and y<49 else 'street'
+    return None
+
+
+def form_id(x,y,slim):
+    label=stand(x,y)
+    if not label:return None
+    seed=(floor(x*31)^floor(y*43))%4
+    typ='column' if slim else 'spreading' if label in ('clock','wood') else 'rounded'
+    return f'{typ}_{seed}'
+
+
+def unit(v):
+    return v/max(1e-10,np.linalg.norm(v))
+
+
+@lru_cache(None)
+def grow(profile):
+    typ,index=profile.rsplit('_',1)
+    rng=np.random.default_rng(167+int(index)*239+len(typ)*71)
+    # Each crown has its own lean, clumps, fine gaps and slightly asymmetric
+    # envelope. Buds are sampled once, then removed once a node reaches them.
+    lean=rng.uniform(-.13,.13,2)
+    clouds=[]
+    for j in range(15):
+        t=(j+.5)/15
+        a=j*2.399963+rng.uniform(-.24,.24)
+        radius=.35*(1.-.67*t**3) if typ=='column' else .392*sin(.42+2.54*t)**.5
+        z=-.233+.61*t if typ!='spreading' else -.175+.493*t
+        p=np.array([radius*cos(a)+lean[0]*t,radius*sin(a)+lean[1]*t,z])
+        clouds.append(p+rng.normal(size=(12,3))*[.074,.074,.065])
+    buds=np.clip(np.vstack(clouds),[-.48,-.48,-.345],[.48,.48,.446])
+    nodes=[np.array([.0,.0,-.485])]
+    parents=[-1]
+    for j in range(1,6):
+        nodes.append(np.array([*(lean*j*.065),-.485+j*.091]))
+        parents.append(j-1)
+    for _ in range(12):
+        if not len(buds) or len(nodes)>155:break
+        pts=np.array(nodes)
+        delta=buds[:,None,:]-pts[None,:,:]
+        ds=(delta*delta).sum(axis=2)
+        nearest=ds.argmin(axis=1)
+        remaining=ds.min(axis=1)>.087**2
+        buds=buds[remaining]
+        targets=nearest[remaining]
+        for i in np.unique(targets):
+            d=buds[targets==i]-pts[i]
+            d/=np.linalg.norm(d,axis=1)[:,None]
+            v=unit(d.mean(axis=0)+np.array([0.,0.,.126])+rng.normal(0,.059,3))
+            tip=pts[i]+v*rng.uniform(.069,.097)
+            if np.min(np.linalg.norm(tip-pts,axis=1))<.039:continue
+            nodes.append(tip)
+            parents.append(int(i))
+    descendants=np.ones(len(nodes))
+    for i in range(len(nodes)-1,0,-1):
+        descendants[parents[i]]+=descendants[i]
+    return np.array(nodes),parents,descendants
+
+
+@lru_cache(None)
+def template(form):
+    _,part,profile=form.split('_',2)
+    nodes,parent,size=grow(profile)
+    rng=np.random.default_rng(511+int(profile[-1])*675)
+    mesh=[]
+    def card(a,b,c,d):
+        mesh.extend([a,b,c,c,d,a])
+    for i in range(1,len(nodes)):
+        q=nodes[i]
+        p=nodes[parent[i]]
+        axis=unit(q-p)
+        u=unit(np.cross(axis, [0,0,1] if abs(axis[2])<.95 else [1,0,0]))
+        v=np.cross(axis,u)
+        if part=='wood':
+            # Cross sectional area increases with downstream branching.
+            r=.00265*size[i]**.42
+            end=r*(.49 if size[i]==1 else .85)
+            edges=[u*cos(j*tau/5)+v*sin(j*tau/5) for j in range(5)]
+            for a,b in zip(edges,edges[1:]+edges[:1]):
+                card(p+a*r*1.15,p+b*r*1.15,q+b*end,q+a*end)
+        elif size[i]<=2 and q[2]>-.341:
+            # The small sprays continue directly from woody branch tips.
+            # Larger clusters intersect at different inclinations so a
+            # canopy still reads as foliage from above and below.
+            for j in range(2 if part=='leaf' else 3):
+                a=rng.uniform(.0,tau)
+                right=u*cos(a)+v*sin(a)
+                out=v*cos(a)-u*sin(a)
+                if part=='leaf':
+                    half=rng.uniform(.087,.157)
+                    side=unit(axis+.3*out) if not j else unit(out-axis*.49)
+                    center=q+axis*.006
+                    if i%5==0:half*=1.172
+                    card(center-half*right-half*side,center+half*right-half*side,
+                         center+half*right+half*side,center-half*right+half*side)
+                else:
+                    end=q+unit(axis+out*1.13+[0,0,rng.uniform(-.63,.26)])*rng.uniform(.086,.152)
+                    width=right*rng.uniform(.038,.068)
+                    card(q-width,q+width,end+width,end-width)
+    return np.asarray(mesh)
+
+
+def crown(w,profile,p,base,z,width,depth,height,a,bark,leaf):
+    # Set the same rotation and scale on all layers. Branches visible
+    # through the reflective pane then match the outline of the foliage.
+    if profile.startswith('spreading'):
+        width*=1.079
+        depth*=1.093
+    for part,material,color,lod in [('wood','bark',bark,0),
+                                  ('leaf','leaves',leaf,0),('tips','sprays',leaf,2)]:
+        w.item('tree_'+part+'_'+profile,p,base+z,width,depth,height,color,a,material,lod)
+    return width

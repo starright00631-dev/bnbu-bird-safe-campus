@@ -304,10 +304,100 @@ def inspection(page, phone=False):
     page.click("#brand")
 
 
+def study(page, phone=False):
+    """Use the real offline model, including file round trips and an invalid import."""
+    before = page.evaluate(STATUS)
+    assert before["study"] is None and page.locator("#labSheet").is_hidden()
+    click = page.tap if phone else page.click
+
+    def state():
+        return page.evaluate(STATUS)["study"]
+
+    click("#labOpen")
+    start = state()
+    assert start["zone"] == "artsSide" and start["first"] == "selected"
+    assert start["count"] > 3000 and sum(start["counts"].values()) == 280
+    assert not start["settings"]["dots"]
+    page.screenshot(path=QA / ("lab-phone.png" if phone else "lab-v16.png"))
+    click("#labNext")
+    assert state()["id"] != start["id"]
+    click("#labPrev")
+    assert state()["id"] == start["id"]
+    if not phone:
+        click("#labAlign")
+        assert state()["glint"] and state()["mode"] == "eye"
+        click("#labReset")
+        assert state()["settings"] == start["settings"]
+    click("[data-area=lrc]")
+    assert state()["zone"] == "lake"
+    if not phone:
+        page.screenshot(path=QA / "lab-lrc.png")
+        for zone in ("court", "stair", "roof", "lake"):
+            page.select_option("#labZone", zone)
+            assert state()["zone"] == zone
+    click("#labHold")
+    click("[data-area=link]")
+    assert state()["zone"] == "deck" and state()["held"]
+    if not phone:
+        page.screenshot(path=QA / "lab-bridge.png")
+        for zone in ("teaching", "block", "base", "landing", "deck"):
+            page.select_option("#labZone", zone)
+            assert state()["zone"] == zone
+    click("#lab-dots")
+    click("[data-eye=inspect]")
+    assert state()["settings"]["dots"] and state()["mode"] == "inspect"
+    click("#labPlus")
+    page.locator("#lab-steer").evaluate("""e => {
+        e.value = 12
+        e.dispatchEvent(new Event('input', {bubbles:true}))
+    }""")
+    click("#labRun")
+    page.wait_for_function(STATUS + ".study.finished")
+    assert state()["settings"]["steer"] == 12
+    if not phone:
+        def download():
+            with page.expect_download() as saved:
+                click("#labSave")
+            return json.loads(saved.value.path().read_text(encoding="utf8"))
+
+        def upload(doc):
+            page.set_input_files("#labFile", {
+                "name": "trial.json", "mimeType": "application/json", "buffer": json.dumps(doc).encode()
+            })
+
+        doc = download()
+        assert doc["simulationOnly"] and "visits" not in doc
+        a, b = doc["trials"]
+        assert a["pane"]["zone"] == "lake" and b["pane"]["zone"] == "deck"
+        assert len(b["headings"]) == 25 and b["flight"]["outcome"] == state()["first"]
+        key = b["pane"]["id"]
+        original = b["flight"].copy()
+        b["flight"]["seconds"] = -123
+        click("#labReset")
+        assert not state()["held"]
+        upload(doc)
+        page.wait_for_function(STATUS + ".study.held")
+        assert state()["id"] == key and state()["settings"] == b["settings"]
+        assert download()["trials"][1]["flight"] == original
+        valid = state()
+        doc["asset"] = "0"*64
+        upload(doc)
+        page.wait_for_function("document.querySelector('#labMsg').textContent.includes('Choose a simulation')")
+        assert state() == valid
+        page.keyboard.press("Escape")
+    else:
+        click("#labExit")
+    after = page.evaluate(STATUS)
+    assert after["study"] is None
+    assert all(before[k] == after[k] for k in ("station", "visits", "lens", "walk", "lang"))
+    assert max(abs(a-b) for a,b in zip(before["view"], after["view"])) < .001
+
+
 def desktop(browser):
     page, errors = open_page(browser, 1232, 768)
     start = page.evaluate(STATUS)
     page.screenshot(path=QA / "desktop.png")
+    study(page)
     compare(page)
     inspection(page)
     page.click("#choose")
@@ -378,6 +468,7 @@ def phone(browser):
     start = page.evaluate(STATUS)
     assert start["lang"] == "zh" and start["quality"] == "balanced"
     page.screenshot(path=QA / "phone.png")
+    study(page, phone=True)
     compare(page, phone=True)
     inspection(page,phone=True)
     page.tap("#choose")
@@ -460,12 +551,18 @@ def degraded(browser):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--channel", help="Use a locally installed browser such as msedge")
-    parser.add_argument("--task", choices=("views", "renders", "check", "phone", "desktop", "sightlines", "degraded"), default="check")
+    parser.add_argument("--task", choices=("views", "renders", "study", "check", "phone", "desktop", "sightlines", "degraded"), default="check")
     args = parser.parse_args()
     QA.mkdir(parents=True, exist_ok=True)
     with sync_playwright() as pw:
         browser = launch(pw, args.channel)
-        if args.task=="degraded":
+        if args.task == "study":
+            page, errors = open_page(browser, 1366, 854)
+            study(page)
+            assert not errors, errors
+            print("Window lab passed with the offline viewer")
+            page.close()
+        elif args.task=="degraded":
             degraded(browser)
         elif args.task=="sightlines":
             sightlines(browser)

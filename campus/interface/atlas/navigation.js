@@ -242,7 +242,7 @@ export class Navigation {
       this.request(true)
       return
     }
-    this.distance=clamp(this.distance*factor,1.36,3300)
+    this.distance=clamp(this.distance*factor,this.engine.studying ? .38 :1.36,3300)
     this.align()
   }
   move(dx,dy){

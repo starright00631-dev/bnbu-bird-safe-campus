@@ -65,7 +65,7 @@ def build():
     manifest=json.loads((BUNDLE/"manifest.json").read_text(encoding="utf-8"))
     info={
         "project":"BNBU campus model","version":release["version"],
-        "viewer":"Offline 3D exterior and patrol records",
+        "viewer":"Offline 3D exterior, optional Window lab and patrol records",
         "model":release["model"], "coverage":release["coverage"],
         "research":{"path":"research.html","version":"v89","model_mesh_count":manifest["mesh_count"],
             "gis_features":manifest["GIS_feature_count"],"sha256":sha256(PAGES/"research.html")},

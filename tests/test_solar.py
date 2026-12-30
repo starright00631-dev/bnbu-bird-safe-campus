@@ -58,3 +58,16 @@ def test_invalid_timezone_and_tolerance_are_rejected():
     with pytest.raises(ValueError):
         specular_reflection_alignment("p", (0, 0, 1), (1, 0, 1), (0, 1, 0),
                                       angular_tolerance_deg=0.0)
+
+
+@pytest.mark.parametrize("local,azimuth,altitude", [
+    ("2026-10-10T08:45:00+08:00", 112.98205841, 31.71899937),
+    ("2028-02-29T17:55:00+08:00", 258.37774335, 6.98165608),
+    ("2026-01-01T05:30:00+08:00", 107.14068818, -21.36264819),
+])
+def test_window_lab_civil_time_alignment(local, azimuth, altitude):
+    # Shared numerical fixtures for the NOAA approximation. Include the
+    # leap day and an early local time still in the previous UTC year.
+    pos = solar_position_enu(datetime.fromisoformat(local), 22.35314, 113.51566)
+    assert pos.azimuth_deg == pytest.approx(azimuth, abs=1e-7)
+    assert pos.altitude_deg == pytest.approx(altitude, abs=1e-7)
