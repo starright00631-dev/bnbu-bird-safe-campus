@@ -4,10 +4,10 @@
   "viewer": "Offline 3D exterior, optional Window lab and patrol records",
   "model": {
     "file": "BNBU_Exterior.glb",
-    "bytes": 89570744,
-    "sha256": "e999fdaf182d0777766795a12a2fe1bd841c30b611b6425c659fb388fb0c913d",
-    "nodes": 3117,
-    "instances": 485514
+    "bytes": 92315800,
+    "sha256": "88d04ef0581be392f0bd1bcacf1acbf547354e86d6d2548d6d041755b08ae281",
+    "nodes": 3890,
+    "instances": 506104
   },
   "coverage": {
     "legacy": 41,
@@ -27,9 +27,9 @@
     "gis_features": 49,
     "sha256": "e39fe16ad8adf5b64b03fcde534c6f320448677943aa308d377c10586fc52188"
   },
-  "source_offline_html_sha256": "5abcee3a5913f9f5b69514f0947dcde5250f230f04943edab30b620ade71cc13",
-  "site_index_html_sha256": "5abcee3a5913f9f5b69514f0947dcde5250f230f04943edab30b620ade71cc13",
-  "source_commit": "3a6b5cacd0c2a6558b471606bd04760c2c30b159",
+  "source_offline_html_sha256": "7e82650f0968c4cc622466e7c56179447342b1aead3ee1b474103f5a841aa6e3",
+  "site_index_html_sha256": "7e82650f0968c4cc622466e7c56179447342b1aead3ee1b474103f5a841aa6e3",
+  "source_commit": "20e20dce1c24cb8ba82f525d5dca23c698ec80ca",
   "legacy_routes": [
     "campus/viewer.html",
     "campus/index.html",
