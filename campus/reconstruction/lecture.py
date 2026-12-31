@@ -80,7 +80,7 @@ def folding_screen(w,p,a,l,rise,run):
         shrub(w,q,.468,.479,'4d732c','bush',.936,1)
         for _ in range(4):
             off=shift(q,a,rng.uniform(-.37,.37),rng.uniform(-.224,.238))
-            w.item('blossoms',off,rng.uniform(.74,.922),.134,.129,.118,rng.choice(('b45b6d','d96267','e0afbc')),a,'leaves',1)
+            w.item('petals',off,rng.uniform(.74,.922),.195,.174,.122,rng.choice(('b45b6d','d96267','e0afbc')),a,'foliage',1)
 
 
 def hall_side(f,western):

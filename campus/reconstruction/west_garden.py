@@ -12,7 +12,8 @@ from .facade import WHITE,Elevation
 from .landmarks import stairs
 from .land import outline,rail
 from .model import edges,parts,shift
-from .trees import shrub
+from .trees import shrub,twig,clipped_shrub
+from . import canopy
 from .catalogue import WAYS
 
 GREY='595959'
@@ -191,6 +192,36 @@ def facade(f,b,t):
             f.band(z+1.815,.53,.1,1.33,'d2cabe','metal')
 
 
+def dormant_tree(w,q,ground,height,rng):
+    """Short, tapered forks. Living Area 4 shows these without a canopy."""
+    split=height*rng.uniform(.19,.31)
+    w.item('stem',q,ground+split*.5-.011,.113,.111,split+.041,'625547',height,'bark')
+    twist=rng.uniform(0,2*pi)
+    for k in range(5):
+        a=twist+k*2.399+rng.uniform(-.34,.31)
+        r=shift(q,a,rng.uniform(.226,.67))
+        stem=(*r,ground+height*rng.uniform(.491,.728))
+        elbow=(*shift(q,a-.17,.215),ground+split+(stem[2]-ground-split)*.525)
+        twig(w,(*q,ground+split),elbow,.071,'65513c')
+        twig(w,elbow,stem,.047,'675441')
+        for j in range(4):
+            angle=j*1.82+a+rng.uniform(-.34,.345)
+            v=shift(r,angle,rng.uniform(.151,.416))
+            tip=(*v,stem[2]+height*rng.uniform(.12,.204))
+            bend=(*shift(r,angle+rng.uniform(-.438,.368),.124),stem[2]+.083)
+            twig(w,stem,bend,.038,'594739')
+            twig(w,bend,tip,.028,'5b4938')
+            for s in (-1,1):
+                off=shift(v,angle+s*.826,rng.uniform(.099,.206))
+                end=(*off,tip[2]+rng.uniform(.095,.255))
+                twig(w,tip,end,.019,'796754')
+                leaf=shift(off,angle+s*1.123,.08)
+                twig(w,end,(*leaf,end[2]+rng.uniform(.043,.168)),.011,'6a573e')
+                if rng.random()<.54:
+                    fork=shift(off,angle-s*.921,.118)
+                    twig(w,end,(*fork,end[2]+.106),.013,'655042')
+
+
 def planted_roof(w):
     """Terrace with grass, curved paving, concrete seats and planted courts."""
     from .grounds import bench
@@ -209,52 +240,44 @@ def planted_roof(w):
                 (-71.085,50.11),(-61.29,42.257),(-60.955,58.16),(-47.911,44.83),
                 (-44.636,40.712),(-29.033,42.186),(-35.183,32.415),(-30.684,62.46)]:
         point=Point(x,y)
-        if not grass.contains(point):continue
+        if not grass.contains(point) or (-69<x<-45 and y<50):continue
         h=rng.uniform(2.09,3.312)
         q=(x,y)
-        w.pole(q,ground,ground+h*.666,.072,'68543f','bark')
-        for j in range(6):
-            angle=j*2.399
-            r=shift(q,angle,h*rng.uniform(.22,.412))
-            mid=shift(q,angle,.284)
-            w.bar((*q,ground+h*.312),(*mid,ground+h*.658),.052,.062,'69513b','bark')
-            w.bar((*mid,ground+h*.658),(*r,ground+h*.841),.042,.046,'806b52','bark')
-            w.item('blossoms',r,ground+h*.91,h*.53,h*.53,h*.487,rng.choice(('719144','628141','70924d')),angle,'leaves')
-            for m in range(3):
-                branch=shift(r,angle+m*2.08,.347)
-                w.bar((*r,ground+h*.84),(*branch,ground+h*.927),.028,.03,'756453','bark',1)
-    # Bare twisting frangipani and low shrubs on the smaller T29 lawn.
-    for q in ((-51.325,70.692),(-49,71.54),(-44,68.72),(-45.77,68.92),
-              (-53.55,73.25),(-38.3,72.14),(-40.293,73.465),(-45.134,82.1)):
-        if not grass.contains(Point(q)):continue
-        height=rng.uniform(1.29,2.09)
-        w.pole(q,ground,ground+.51,.062,'625547','bark')
-        for k in range(4):
-            a=k*2.399+rng.uniform(-.34,.31)
-            r=shift(q,a,rng.uniform(.433,.716))
-            stem=(*r,ground+height*rng.uniform(.58,.91))
-            w.bar((*q,ground+.407),stem,.067,.069,'756557','bark')
-            for j in range(4):
-                angle=j*1.82+a
-                v=shift(r,angle,rng.uniform(.248,.42))
-                tip=(*v,stem[2]+rng.uniform(.159,.446))
-                w.bar(stem,tip,.031,.035,'625547','bark')
-                for s in (-1,1):
-                    off=shift(v,angle+s*.826,.156)
-                    w.bar(tip,(*off,tip[2]+.24),.017,.018,'7a6b58','bark',1)
-        if q[0]>-46:shrub(w,q,.55,ground,'887d3c','bush',.97,1)
+        # Distinct from the low, round shrubs below. Their small crowns
+        # grow from one tapered trunk above the occupied podium.
+        material='68543f'
+        angle=2.399*x+y
+        w.item('stem',q,ground+.211*h,.109,.11,h*.45,material,angle,'bark')
+        leaf=rng.choice(('719144','628141','70924d'))
+        profile='rounded_'+str(int(abs(x*137+y*17))%4)
+        canopy.crown(w,profile,q,ground,h*.716,h*.828,h*.81,h*.68,angle,material,leaf)
+    # V25 on the left, V26 beyond it and T29 on the right. These are
+    # sight-line estimates for the grass on the residence side of the
+    # promenade. Keep the model paths and occupied roofs unchanged.
+    pruned=Random(1507)
+    for x,y,h in [(-54.995,39.974,2.121),(-60.051,43.127,2.235),(-62.31,48.261,2.131),
+                  (-50.702,42.913,2.267),(-67.066,47.51,2.245),(-65.872,52.101,2.438),
+                  (-51.325,70.692,1.812),(-49,71.54,1.88),(-44,68.72,2.07),(-45.77,68.92,1.674),
+                  (-53.55,73.25,1.953),(-38.3,72.14,1.894),(-40.293,73.465,1.77),(-45.134,82.1,1.922)]:
+        if grass.contains(Point(x,y).buffer(.76)):
+            dormant_tree(w,(x,y),ground,h,pruned)
+    for x,y,h,d in [(-52.06,39.105,1.091,1.574),(-53.741,42.875,.946,1.32),
+                    (-57.22,44.684,.99,1.432),(-59.067,46.072,.86,1.312),
+                    (-60.717,41.442,1.124,1.484),(-64.811,43.072,.858,1.217),
+                    (-65.82,50.65,1.025,1.386)]:
+        if grass.contains(Point(x,y).buffer(d*.56)):
+            clipped_shrub(w,(x,y),ground,h,d,pruned.choice(('546e22','437223','5c8033')),pruned.random()*2*pi)
     for q in ((-56,75.171),(-50.541,67.597),(-45.719,71.436),(-38.543,76.312)):
         if not grass.contains(Point(q)):continue
         w.box(q,ground+.215,1.257,1.197,.434,'b6b5ac',.021,'frame')
         w.box(q,ground+.452,1.38,1.344,.105,'d5d4cd',.021,'stone')
         w.box(q,ground+.517,.681,.67,.038,'747e80',.021,'screen')
-        shrub(w,shift(q,1.48,-1.07),.686,ground,'657537','bush',1.26,1)
+        shrub(w,shift(q,1.48,-1.07),.815,ground,'657537','clipped',1.26,1,rng=pruned)
     for j in range(45):
         x,y=rng.uniform(-91,-27),rng.uniform(32,84)
-        if not grass.contains(Point(x,y).buffer(.922)):continue
-        for i in range(rng.randint(2,5)):
-            shrub(w,shift((x,y),2.399*i,rng.uniform(.3,.836)),rng.uniform(.63,1.14),ground,
-                  rng.choice(('617121','73853b','84982f','596c39','753344')),'bush',1.27,1)
+        if (-72<x<-41 and 32<y<54) or not grass.contains(Point(x,y).buffer(.922)):continue
+        shrub(w,(x,y),rng.uniform(.69,1.079),ground,
+              rng.choice(('576d2a','4e752f','70923b','597431')),'clipped',rng.uniform(1.091,1.35),1,rng=pruned)
     for p,a in (((-60.02,57.465),1.134),((-50.41,51.763),-.352),((-84.08,65.19),.22),
                 ((-48.14,79.794),.011),((-30.13,51.78),.21),((-24.19,54.11),.123)):
         if not remaining.contains(Point(p).buffer(1.482)):continue

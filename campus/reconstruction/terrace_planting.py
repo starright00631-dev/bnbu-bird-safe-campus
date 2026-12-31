@@ -3,7 +3,7 @@ from math import cos,sin,tau,atan2,dist,ceil,sqrt,pi
 from random import Random
 import shapely
 from shapely.geometry import LineString,Polygon,Point
-from .trees import shrub
+from .trees import shrub,waterfront_tree
 from .circulation import add_walls
 from .model import shift,shade
 from .plaza import relief
@@ -25,32 +25,16 @@ def box(w,s,t,z,l,d,h,col,finish='stone',lod=0):
 
 def young_tree(w,s,t,z,h,pink):
     """Sparse newly planted trees, with three brown props and a tie at the fork."""
-    rng=Random(round(37*s+t))
     p=at(s,t)
-    bark='6e584c'
-    w.pole(p,z-.066,z+h*.437,.057,bark,'bark')
-    high=z+1.334
-    w.pole(p,high-.081,high+.064,.078,'ac922f','metal')
-    for i in range(3):
-        q=shift(p,i*tau/3+.591,.678)
-        w.bar((*q,z),(*p,high),.043,.049,'917359','timber')
-    for j in range(6):
-        ang=j*2.397
-        q=shift(p,ang,rng.uniform(.351,.973))
-        b=z+rng.uniform(.548,.781)*h
-        w.bar((*p,z+h*.402),(*q,b),.046,.053,bark,'bark')
-        for i in range(4):
-            u=ang+rng.uniform(-1.338,1.531)
-            r=shift(q,u,rng.uniform(.147,.678))
-            v=b+rng.uniform(.107,.252)*h
-            w.bar((*q,b),(*r,v),.023,.022,'705644','bark',1)
-            if pink and rng.random()<.62:
-                w.item('blossoms',r,v,.693,.594,.458,rng.choice(('cf5687','964576','da6289')),
-                       u,'leaves',1)
-            else:
-                w.item('stand',r,v,.803,.714,.557,rng.choice(('789843','607636','7e8c3a','567d37')),
-                       u,'leaves',1)
-    w.trees.append([round(p[0],2),round(p[1],2),round(z,2),round(h,1),2.66,'blossom' if pink else 'slim'])
+    ex,ey=at(s+1,t),at(s,t+1)
+    def clear(q):
+        # Keep the end of each branch clear of the splayed white cheek
+        # and the glass drum on the other side of the lower flight.
+        x,y=(q[0]-p[0],q[1]-p[1])
+        u=s+x*(ex[0]-p[0])+y*(ex[1]-p[1])
+        v=t+x*(ey[0]-p[0])+y*(ey[1]-p[1])
+        return u<outside(v)-.372 and dist(q,Q)>R+.091
+    waterfront_tree(w,p,z,h,pink,round(37*s+t),clear)
 
 
 def planter(w,geometry,z,rng,accent=False):
@@ -67,7 +51,7 @@ def planter(w,geometry,z,rng,accent=False):
         if not g.contains(Point(p)):continue
         if i%3==1:
             w.item('tuft',p,z-.072,.47,.411,rng.uniform(.295,.541),'617f39',
-                   i*2.4,'leaves',1)
+                   i*2.4,'foliage',1)
         else:
             col=rng.choice(('753c5d','8a405e','654e5d')) if accent else rng.choice(('487039','60782c','6e932b','375e26'))
             shrub(w,p,rng.uniform(.179,.431),z-.014,col,width=.484,lod=1)

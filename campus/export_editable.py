@@ -230,8 +230,8 @@ class Exchange:
             return
         if not self.full and not extra.get('form','').startswith('tree_'):
             # Preserve buildings, paths, water, palm foliage and every trunk
-            # position. Suppress individual twig sprites in the smaller file.
-            if kind=='sprays' or kind=='bark' and len(p)>120:return
+            # position. Omit the fine twig and hedge sprites in this file.
+            if kind=='sprays':return
             if kind=='forest':
                 p=cards()
                 n=np.zeros_like(p)

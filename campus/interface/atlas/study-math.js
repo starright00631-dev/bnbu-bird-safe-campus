@@ -104,7 +104,7 @@ export function exposure(pane,eye,sun,cast){
   const obstruction=sunSide?cast(pane.center,sun.direction,LIMIT):null
   const spec=specular(sun.direction,n)
   const spot=sunSide?finiteMirror(pane,eye,sun.direction):null
-  let glint=false
+  let glintPoint=null
   // Trace centre and eight points on the apparent solar disc, both legs,
   // rejecting rays outside the finite pane or behind another surface.
   if(sunSide&&eyeCos>0){
@@ -118,7 +118,7 @@ export function exposure(pane,eye,sun,cast){
       if(!m?.inside||cast(m.point,s,LIMIT))continue
       const back=eye.clone().sub(m.point)
       if(!cast(m.point,back.clone().normalize(),back.length()-.006)){
-        glint=true
+        glintPoint=m.point
         break
       }
     }
@@ -127,7 +127,7 @@ export function exposure(pane,eye,sun,cast){
     blocker:obstruction?.site||null,reflected:spec,mu,
     incidence:sunSide?deg(mu):null,solarReflectance:sunSide?fresnel(mu):null,
     eyeAngle:deg(eyeCos),eyeReflectance:fresnel(eyeCos),
-    mismatch:sunSide?deg(view.dot(spec)):null,glint,spot,
+    mismatch:sunSide?deg(view.dot(spec)):null,glint:!!glintPoint,glintPoint,spot,
     // Fraction relative to direct normal irradiance at this single point.
     direct:sunSide&&!obstruction?mu*fresnel(mu):0}
 }
@@ -137,23 +137,29 @@ export function exposure(pane,eye,sun,cast){
 // of clear sky. The proportions refer to surface samples, not bird vision.
 export function mirrorSamples(pane,eye,cast,cols=14,rows=20){
   const counts={plants:0,open:0,water:0,built:0,hidden:0}
-  const cells=[]
+  const cells=[],layers=[]
+  const plantCounts={canopy:0,shrubs:0,flowers:0,ground:0,wood:0}
   let sum=0
   for(let j=0;j<rows;j++)for(let i=0;i<cols;i++){
     const q=location(pane,((i+.5)/cols-.5)*pane.width,(.5-(j+.5)/rows)*pane.height)
     const toward=eye.clone().sub(q),length=toward.length()
     toward.normalize()
-    let kind='hidden'
+    let kind='hidden',layer=null
     if(toward.dot(pane.normal)>0 && !cast(q,toward,length-.004)){
       const hit=cast(q,specular(toward,pane.normal),LIMIT)
       kind=!hit?'open':hit.kind==='plants'?'plants':hit.kind==='water'?'water':'built'
+      if(kind==='plants'){
+        layer=hit.layer??'canopy'
+        plantCounts[layer]++
+      }
       sum+=fresnel(toward.dot(pane.normal))
     }
     counts[kind]++
     cells.push(kind)
+    layers.push(layer)
   }
   const total=cols*rows,visible=total-counts.hidden
-  return {cols,rows,total,visible,counts,cells,visibleReflectance:visible?sum/visible:null}
+  return {cols,rows,total,visible,counts,cells,layers,plantCounts,visibleReflectance:visible?sum/visible:null}
 }
 
 export const DAY={from:300,to:1200,step:5}
@@ -197,4 +203,31 @@ export function sweep(pane,settings,cast){
     const {kind,meters,first,finish}=runFlight(pane,{...settings,steer},cast)
     return {steer,kind,meters,first,finish}
   })
+}
+
+// A deliberately selected clear approach, never part of automatic pane
+// selection. Try the existing line first, then move closer and vary it.
+// A blocked trial remains intact until the user asks for this alternative.
+export function clearApproach(pane,s,cast,allowed){
+  const distances=[...new Set([s.distance,6,4,2,10,16])]
+  const directions=[[s.angle,s.pitch],[0,0],[0,15],[0,-15],[0,35],[0,-35],
+    ...[-30,30,-55,55].flatMap(a=>[0,20,-20].map(p=>[a,p]))]
+  for(const [angle,pitch] of directions)for(const distance of distances){
+    const alt={...s,angle,pitch,distance,steer:0}
+    const f=runFlight(pane,alt,cast)
+    if(f.kind==='selected'&&allowed(f.eye))return alt
+  }
+  return null
+}
+
+// Hold the eye fixed as the sun moves. A shaded centre can still have
+// a glint near the edge, so do not drop those time steps.
+export function glintTimes(pane,date,eye,trace,cast){
+  const times=[]
+  for(const {minute,state} of trace){
+    if(state!=='sun'&&state!=='shade')continue
+    const sun=solar(date,minute)
+    if(exposure(pane,eye,sun,cast).glint)times.push(minute)
+  }
+  return times
 }

@@ -108,7 +108,7 @@ uniform int paneCount;
 uniform vec4 panePlane;
 uniform bool hasPane, panePass;
 #if SHADING_FAMILY == 2
-uniform bool studyActive, studyMarked, studySun;
+uniform bool studyActive, studyMarked, studySun, studyIsolate;
 uniform vec3 studyRight, studyUp, studyNormal, studyCenter;
 uniform vec2 studySize, dotGrid;
 uniform float studyIndex;
@@ -280,7 +280,7 @@ void main(){
         // Rounded light response, independent of the normals of the fans.
         vec3 arc=normalize(vec3(vRadial.x,vRadial.y*.81+.076,vRadial.z)+vec3(.00001));
         vec3 halfBall=vec3(xy.x*.44,.57*xy.y+.083,sqrt(max(.002,1.-dot(xy,xy))));
-        float scramble=hash(floor(vWorld.xz*2.27+vWorld.y*3.13));
+        float scramble=noise(vWorld.xz*2.27+vWorld.y*3.13);
         n=normalize(arc+V*halfBall.z*.61+vec3(halfBall.x,halfBall.y+(leafTone-.39)*.58,0.)*.6+vec3(scramble*.24-.12));
     }
     if(green && finish==20){
@@ -382,7 +382,15 @@ void main(){
             color=mix(inside,reflected*reflectTint,reflectivity)*(.74+.26*shade);
             color+=sunlight*(.017+pow(max(dot(sun,R),0.),300.)*.66)*shade;
             if(finish==1)color*=(1.-.128*edge-.042*strip);
-            if(library)color*=1.075+.244*shade;
+            if(library){
+                // Cyan-green absorption seen from the boardwalk in daylight.
+                // Keep the lower reading room darker under the white canopy.
+                // This tint is for the ordinary façade only. The selected
+                // study pane uses the untinted optical calculation below.
+                float day=1.-smoothstep(.13,.72,evening);
+                vec3 tint=mix(vec3(.57,.94,.901),vec3(.82,1.09,.995),smoothstep(9.6,11.2,vWorld.y));
+                color*=(1.075+.244*shade)*mix(vec3(1.),tint,day);
+            }
             if(cultural && finish==1) {
                 // Reflections from the first campus teaching blocks run
                 // across the gallery curtain. The upper blinds stay closed
@@ -429,6 +437,9 @@ void main(){
                     opacity=F+.12*(1.-F);
                     color=(F*mirrorLight+.12*(1.-F)*base)/opacity;
                 }else color=mix(inside,mirrorLight,F);
+                // Inspection aid. Show the incoming scene by itself so a
+                // weak reflection can be identified behind the glass tint.
+                if(studyIsolate){color=mirrorLight;opacity=1.;}
                 if(studyMarked){
                     // Scale in metres and prefilter below one display pixel.
                     vec2 tile=(fract(uvPane/dotGrid.x+.5)-.5)*dotGrid.x;
@@ -445,19 +456,31 @@ void main(){
     }
     #elif SHADING_FAMILY == 1
         {
-            float foliage=hash(floor(vWorld.xy*21.+vWorld.zy*18.));
-            float pattern=noise(vWorld.xz*1.7+vWorld.y)+noise(vWorld.zy*5.36)*.59;
+            // Fine leaves catch a little light from behind. The angle to
+            // the sun modifies transmission, leaving the lower sprays cool.
+            float pattern=noise(vWorld.xz*1.7+vWorld.y)+noise(vWorld.zy*5.36)*.54;
             float grain=noise(vWorld.xy*12.+vWorld.yz*10.);
-            float density=pattern*.65+foliage*.24;
+            float density=pattern*.61+grain*.19;
             if(canopy) {
-                base*=.23+1.48*leafTone*leafTone+.40*leafTone;
+                base*=.19+1.28*leafTone*leafTone+.40*leafTone;
                 if(finish==22)base*=.77;
             }
-            float topShade=clamp(.72+1.67*vRadial.y,.26,1.32);
-            float illum=.16+.76*max(dot(n,sun),0.)+.27*max(-dot(n,sun),0.);
-            vec3 yellow=vec3(1.21,1.076,.78);
-            if(finish==20||finish==23){illum=.29+abs(ndl)*.61;topShade+=.14;}
-            color=base*(.34+density*.82+grain*.26)*topShade*(ambient+sunlight*yellow*illum*(.3+.7*shade));
+            float topShade=clamp(.78+1.31*vRadial.y,.38,1.22);
+            float illum=.15+.7*max(ndl,0.)+.19*max(-ndl,0.);
+            float back=pow(max(0.,dot(-V,sun)),4.)*(.48+.52*abs(ndl));
+            vec3 transmitted=vec3(1.36,1.04,.51)*back*.53;
+            vec3 albedo=mix(vec3(.85,.971,1.04),vec3(1.11,1.035,.82),
+                            clamp(vSeed*.51+density*.57,0.,1.));
+            if(finish==20||finish==23){illum=.26+abs(ndl)*.57;topShade+=.114;}
+            if(finish==21){
+                // Light reaches both sides of a narrow blade or petal.
+                float exposed=smoothstep(-.51,.36,vLocal.z);
+                topShade=.62+.49*exposed;
+                illum=.28+abs(ndl)*.55;
+                albedo*=mix(vec3(.72,.81,.66),vec3(1.14,1.05,.91),exposed);
+            }
+            color=base*albedo*(.61+density*.62)*topShade*
+                 (ambient+sunlight*(vec3(1.14,1.045,.84)*illum+transmitted)*(.25+.75*shade));
         }
     #else
         {
@@ -486,9 +509,19 @@ void main(){
                 base*=mix(vec3(.51,.32,.24),vec3(1.23,1.42,1.36),smoothstep(.21,.78,vein));
                 base*=.28+grain*.79+surface*.95;
             } else if(finish==10) {
-                vec3 grassTex=texture2D(grass,horizontal/3.45).rgb;
-                float grassVariation=noise(horizontal/15.)*.71+noise(horizontal/3.)*.29;
-                base*=mix(vec3(.47,.61,.43),vec3(1.06,1.05,.82),grassVariation)*(.27+grassTex*1.49);
+                // Mix two differently oriented samples before adding
+                // metre-scale mowing, dry patches and small gaps in the sod.
+                vec2 g=horizontal;
+                vec2 crossGrain=mat2(.613,.79,-.79,.613)*g/2.319;
+                float drift=noise(g*.104);
+                vec3 grassTex=mix(texture2D(grass,g/3.45).rgb,texture2D(grass,crossGrain).rgb,
+                                  smoothstep(.15,.84,noise(g*.316)));
+                float clover=noise(g*.85+drift*2.35);
+                float grassVariation=drift*.46+noise(g*.326)*.32+clover*.22;
+                base*=mix(vec3(.36,.55,.425),vec3(1.05,1.02,.81),grassVariation)*(.245+grassTex*1.48);
+                float dry=.55*noise(g*.213+clover*.374)+.31*clover+.14*noise(g*3.42);
+                float straw=smoothstep(.635,.855,dry)*smoothstep(.55,.96,n.y);
+                base=mix(base,vec3(.258,.177,.084)*(.54+grassTex*1.22),straw*.53);
                 // Broad valleys and clumps of crowns over the sampled relief.
                 float hills=smoothstep(4.,47.,vWorld.y);
                 if(hills>.005){
@@ -507,16 +540,32 @@ void main(){
                 float s=linearValue(texture2D(paving,tc*.234).rgb);
                 base*=clamp(.38+1.97*s,.46,1.3)*(.94+.12*noise(tc*.27));
             } else if(finish==12){
-                base*=.73+.33*noise(tc*12.)+.08*noise(tc/4.);
+                float velvet=noise(tc*5.99+noise(tc*.92)*.64);
+                base*=.64+.38*velvet+.18*noise(tc*.47);
+                base*=.81+.37*texture2D(grass,tc*.43).g;
             } else if(finish==13){
                 float s=texture2D(road,tc*.19).g;
                 base*=vec3(.77,.8,.86)*(.25+2.12*s+.17*noise(tc*.34));
             } else if(finish==30){
                 vec2 grain=vec2(dot(vWorld.xz,vec2(-.72,.69)),vWorld.y);
                 base*=.927+.237*texture2D(wood,grain*vec2(.19,.34)).r;
-            } else if(finish==14||finish==18){
-                vec3 timber=texture2D(wood,(finish==18?tc.yx:tc)*vec2(.19,.34)).rgb;
-                base*=.26+timber*1.58;
+            } else if(finish==18){
+                vec2 grain=vec2(vLocal.x+vLocal.y*.637,vWorld.y);
+                float furrow=noise(grain*vec2(23.,2.39)+noise(grain*5.));
+                float ridges=smoothstep(.126,.345,furrow);
+                base*=.386+.31*ridges+.49*noise(vWorld.xz*54.+vWorld.y*6.3);
+                base*=.72+.275*smoothstep(-.49,-.161,vLocal.z);
+            } else if(finish==14){
+                vec3 timber=texture2D(wood,tc*vec2(.19,.34)).rgb;
+                // The island deck uses narrow real board joints. Reduce
+                // the repeated coarse plank texture where they overlap.
+                float deck=step(238.,vWorld.x)*
+                    step(38.,vWorld.z)*(1.-step(107.,vWorld.z))*(1.-step(1.39,vWorld.y));
+                // At a grazing angle the texture's board boundaries would
+                // double the real seams, so keep only a soft grain here.
+                float narrow=deck*step(.84,up);
+                base*=mix(.26+timber*1.58,vec3(.995)+timber*.42,deck);
+                base=mix(base,vColor*(1.31+timber*.134+noise(tc*9.2)*.051),narrow);
             } else if(finish==9||finish==24){
                 if(finish==9){
                     // Subpixel punched metal used to flicker in the white

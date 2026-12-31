@@ -214,6 +214,8 @@ def waterfront(w,p):
     # Low evergreen strip under the rail.
     g=LineString([at(*q) for q in edge[:3]]).buffer(.534,cap_style=2).intersection(full)
     w.slab(g,SQUARE+.007,SQUARE+.153,'638233','turf')
+    from .groundcover import DEEP, border
+    border(w,g,SQUARE+.146,892,DEEP,.24)
     for j in range(18):
         x=-31.42+j*.774
         v=-87.432+(x+31.42)*.581

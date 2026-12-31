@@ -2,13 +2,24 @@
 // This index is independent of camera LOD, so zooming cannot remove a
 // mullion from a flight path. Geometry stays in the existing GLB buffers.
 import {Vector3,Ray} from 'three'
-import {LIMIT} from './study-math.js'
+import {LIMIT,location} from './study-math.js'
 
 const point=(x=0,y=0,z=0)=>new Vector3(x,y,z)
 const CELL=7, PAD=.0003, NEAR=.003
 const cell=x=>Math.floor(x/CELL)
 const key=(x,y,z)=>(z*512+y)*512+x
 const plants=new Set(['leaves','forest','palm','bark','sprays','foliage','meadow','turf'])
+// Label the model part that actually stopped a ray. Stems and stakes
+// have a different signature from foliage. The ground material also
+// covers planted roofs, so it does not establish the presence of grass.
+export function plantLayer({form,finish}){
+  if(finish==='meadow'||finish==='turf'||['sward','grass','tuft'].includes(form))return 'ground'
+  if(finish==='bark')return 'wood'
+  if(['floret','petals','daisy'].includes(form))return 'flowers'
+  if(['flush','lily','bush','herb','hedge','clipped','blossoms'].includes(form))return 'shrubs'
+  return 'canopy'
+}
+
 const activeSites=new Set(['V16','LRC','T29','T29_SSAC_PODIUM','T8','Podium_garden','T8_approach','Teaching_terrace'])
 
 // Only these outward surfaces are selectable. A model identifier never
@@ -25,6 +36,20 @@ const anchors={
 export function startPane(field,id){
   const anchor=point(...anchors[id])
   return field.zones[id].reduce((a,b)=>b.center.distanceToSquared(anchor)<a.center.distanceToSquared(anchor)?b:a)
+}
+
+// Chosen by sight in the reconstructed scene. Resolve the glass by its
+// physical centre, so changing the sort order cannot change the example.
+// A new mesh with a missing pane must not silently demonstrate a neighbour.
+const plantViews={
+  arts:['V16/artsSide/297237/62681/15095',-36,18,8],
+  lrc:['LRC/lake/204865/-71153/2330',-37.1,-2,20],
+  link:['T29_SSAC_PODIUM/deck/-1208/47268/6129',0,30,8]
+}
+export function plantExample(field,district){
+  const [id,angle,pitch,distance]=plantViews[district]
+  const pane=field.zones[id.split('/')[1]]?.find(p=>p.id===id)
+  return pane&&{pane,approach:{angle,pitch,distance,steer:0}}
 }
 
 export const zones={
@@ -169,7 +194,8 @@ export function buildField(objects,masks={}){
     const mask=finish==='forest'||finish==='leaves'?masks.leaf:finish==='sprays'?masks.spray:null
     const inverse=matrices?new Float32Array(3*n):null
     if(matrices&&!g.boundingBox)g.computeBoundingBox()
-    arrays.push({site,finish,kind,v,n,mask,inverse,matrices,box:form==='box',start:count,bounds:g.boundingBox})
+    const layer=kind==='plants'?plantLayer(o.userData):null
+    arrays.push({site,finish,kind,layer,v,n,mask,inverse,matrices,box:form==='box',start:count,bounds:g.boundingBox})
     count+=n
   }
   const owner=new Uint16Array(count),limits=new Float32Array(count*6),seen=new Uint32Array(count)
@@ -219,7 +245,7 @@ export function buildField(objects,masks={}){
     }
   }
   let ticket=0
-  function cast(origin,dir,limit=LIMIT){
+  function cast(origin,dir,limit=LIMIT,structuralOnly=false){
     let nearest=Math.min(limit,LIMIT),id=-1
     if(nearest<=NEAR)return null
     if(++ticket>=4294967295){seen.fill(0);ticket=1}
@@ -238,6 +264,7 @@ export function buildField(objects,masks={}){
         if(lo>=nearest||lo>Math.min((limits[j+(sx<0?0:3)]-x)*ix,
             (limits[j+(sy<0?1:4)]-y)*iy,(limits[j+(sz<0?2:5)]-z)*iz))continue
         const item=arrays[owner[code]],i=code-item.start
+        if(structuralOnly&&item.kind==='plants')continue
         let d
         if(item.matrices)d=testInstance(item,i,origin,dir,nearest)
         else{
@@ -260,16 +287,40 @@ export function buildField(objects,masks={}){
       else{tz+=sz*iz*CELL;gz+=sz}
     }
     if(id<0)return null
-    const {kind,site,finish}=arrays[owner[id]]
-    return {code:id,distance:nearest,kind,site,finish}
+    const {kind,site,finish,layer}=arrays[owner[id]]
+    return {code:id,distance:nearest,kind,site,finish,layer}
   }
-  const zonesById={}
+  // Some elevation assemblies are backed by a second sheet of glass or
+  // continue behind a solid plinth. Only list sections for which at least
+  // one short perpendicular probe reaches the front. Do not remove any
+  // mesh from ray casting. Trees still block real flights and reflections.
+  function exposed(p){
+    const n=p.normal,back=n.clone().negate()
+    const distance=.75
+    for(const y of [0,-.21,.21,-.42,.42])for(const x of [0,-.21,.21,-.42,.42]){
+      const q=location(p,x*p.width,y*p.height)
+      if(cast(q,n,distance,true))continue
+      const hit=cast(q.addScaledVector(n,distance),back,distance+.01,true)
+      if(hit?.code===p.code&&Math.abs(hit.distance-distance)<.002)return true
+    }
+    return false
+  }
+  const zonesById={},legacy={}
+  const candidates=panels.size
   for(const p of panels.values())(zonesById[p.zone]??=[]).push(p)
   for(const items of Object.values(zonesById)){
     const horizontal=items[0].right
     items.sort((a,b)=>Math.round(a.center.z*4)-Math.round(b.center.z*4)
       ||a.center.dot(horizontal)-b.center.dot(horizontal))
-    items.forEach((p,i)=>p.index=i)
+    const name=items[0].zone
+    legacy[name]=items
+    const exposedItems=items.filter(p=>{
+      if(exposed(p))return true
+      panels.delete(p.code)
+      return false
+    })
+    exposedItems.forEach((p,i)=>p.index=i)
+    zonesById[name]=exposedItems
   }
-  return {panels,zones:zonesById,cast}
+  return {panels,zones:zonesById,legacy,cast,candidates}
 }

@@ -100,6 +100,14 @@ def clock(w):
                   (15.19,42.92),(11.16,47.051)])
     w.slab(lawn,.067,.148,'80954b','meadow')
     w.exclusion.append(lawn)
+    from .groundcover import border, DEEP, LIME, sward
+    # Low continuous foliage on the raised side of the crossing. Let
+    # the planting fade out before the rail returns at the tiled bend.
+    fringe=LineString([(-5.126,46.206),(-.235,45.64),(6.93,45.36),(10.28,44.218)])
+    bed=fringe.buffer(.859).intersection(lawn.buffer(-.312))
+    border(w,bed,.148,651,DEEP,.649)
+    border(w,bed.intersection(Point(6.944,45.12).buffer(2.204)),.148,654,LIME,.786)
+    sward(w,lawn.difference(bed),.148,652,.892)
     for pt,h in [((3.02,45.68),7.15),((4.61,42.838),7.56),((5.51,31.24),8.71),
                  ((7.11,23.41),8.48),((8.36,14.34),6.26),((10.77,3.47),7.03),
                  ((1.246,27.041),8.44),((-3.14,33.159),9.74),((1.22,14.76),6.234),

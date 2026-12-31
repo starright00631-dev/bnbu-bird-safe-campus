@@ -316,8 +316,9 @@ def study(page, phone=False):
     click("#labOpen")
     start = state()
     assert start["zone"] == "artsSide" and start["first"] == "selected"
-    assert start["count"] > 3000 and sum(start["counts"].values()) == 280
-    assert not start["settings"]["dots"]
+    assert start["count"] == 3077 and sum(start["counts"].values()) == 280
+    assert not start["settings"]["dots"] and not start["isolated"]
+    assert start["approach"] == [0, .5, .9]
     page.screenshot(path=QA / ("lab-phone.png" if phone else "lab-v16.png"))
     click("#labNext")
     assert state()["id"] != start["id"]
@@ -325,13 +326,62 @@ def study(page, phone=False):
     assert state()["id"] == start["id"]
     if not phone:
         click("#labAlign")
-        assert state()["glint"] and state()["mode"] == "eye"
+        aligned = state()
+        assert aligned["glint"] and aligned["mode"] == "eye"
+        assert aligned["settings"]["minute"] in aligned["glintTimes"]
+        click("#labNextTime")
+        at_time = state()
+        assert at_time["glint"] and at_time["settings"]["minute"] in aligned["glintTimes"]
+        for key in ("angle", "pitch", "distance", "steer"):
+            assert aligned["settings"][key] == at_time["settings"][key]
         click("#labReset")
         assert state()["settings"] == start["settings"]
-    click("[data-area=lrc]")
+    click("#labSpots button:nth-child(2)")
+    assert state()["spot"] == 1 and state()["mode"] == "eye"
+    assert not state()["plantDetail"]
+    click("#labPlantDetail")
+    layers = state()
+    assert layers["plantDetail"] and page.locator("#labLayers").is_visible()
+    assert page.locator("#labSurfaces").is_hidden()
+    assert sum(layers["plantCounts"].values()) == layers["spotCounts"]["plants"]
+    assert len(page.locator("#labLayers .lab-key").all()) == 5
+    click("#labOnly")
+    assert state()["isolated"] and state()["counts"] == start["counts"]
+    click("#labSpots button:nth-child(3)")
+    near = state()
+    assert near["spot"] == 2 and near["plantDetail"]
+    assert sum(near["plantCounts"].values()) == near["spotCounts"]["plants"]
+    if not phone:
+        page.screenshot(path=QA / "lab-reflection.png")
+    click("#labReset")
+    assert not state()["isolated"] and state()["spot"] == 0 and not state()["plantDetail"]
+    # Use the real texture masks in the browser. Check that each view
+    # still reflects the plant parts promised by the button.
+    for area, expected in [("arts", ("ground","shrubs")), ("link", ("shrubs",)), ("lrc", ("flowers",))]:
+        click("[data-area="+area+"]")
+        click("#labPlantExample")
+        example = state()
+        assert example["mode"] == "eye" and example["first"] == "selected"
+        assert example["isolated"] and example["plantDetail"] and not example["spot"]
+        assert all(example["plantCounts"][k] > 0 for k in expected), example
+        for name in ("date","minute","speed","dots","guides"):
+            assert example["settings"][name] == start["settings"][name]
+        if area == "lrc":
+            page.screenshot(path=QA / ("lab-blossoms-phone.png" if phone else "lab-blossoms.png"))
+        click("#labReset")
     assert state()["zone"] == "lake"
     if not phone:
         page.screenshot(path=QA / "lab-lrc.png")
+        for slider, value in [("pitch", -65), ("distance", 20)]:
+            page.locator("#lab-"+slider).evaluate("""(e, v) => {
+                e.value = v
+                e.dispatchEvent(new Event('input', {bubbles:true}))
+            }""", value)
+        assert page.locator("#labRun").is_disabled()
+        assert page.locator("#labBlocked").is_visible()
+        click("#labClear")
+        assert state()["first"] == "selected"
+        click("#labReset")
         for zone in ("court", "stair", "roof", "lake"):
             page.select_option("#labZone", zone)
             assert state()["zone"] == zone
@@ -367,6 +417,9 @@ def study(page, phone=False):
 
         doc = download()
         assert doc["simulationOnly"] and "visits" not in doc
+        assert doc["format"] == "bnbu-window-simulation/2"
+        assert [v["fraction"] for v in doc["trials"][0]["approach"]] == [0, .5, .9]
+        assert "glintMinutesFromStart" in doc["trials"][0]["day"]
         a, b = doc["trials"]
         assert a["pane"]["zone"] == "lake" and b["pane"]["zone"] == "deck"
         assert len(b["headings"]) == 25 and b["flight"]["outcome"] == state()["first"]
@@ -382,7 +435,8 @@ def study(page, phone=False):
         valid = state()
         doc["asset"] = "0"*64
         upload(doc)
-        page.wait_for_function("document.querySelector('#labMsg').textContent.includes('Choose a simulation')")
+        page.wait_for_function("""/Choose a simulation|请选择同一校园/.test(
+            document.querySelector('#labMsg').textContent)""")
         assert state() == valid
         page.keyboard.press("Escape")
     else:

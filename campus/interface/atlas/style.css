@@ -388,6 +388,8 @@ button[aria-pressed=true],button[aria-expanded=true] {color:var(--sea);backgroun
 .lab-row{min-height:23px}
 .lab-fine{color:var(--muted);font-size:12px;line-height:1.42}
 #labDesk p.lab-fine{margin-top:7px}
+#labPlantExample{margin-top:4px;min-height:32px;gap:7px;padding:2px 8px;background:#edf6f1;color:#17654f;border-radius:7px}
+#labPlantExample:hover{background:#daeee2}
 .lab-link{color:var(--sea);font-size:13px;min-height:27px;gap:6px}
 #labDesk input[type=range]{background:none;cursor:pointer;accent-color:var(--sea);height:23px;margin:0;width:100%;min-width:0;appearance:none}
 #labDesk input[type=range]::-webkit-slider-runnable-track{background:#dbe6ec;border-radius:8px;height:5px}
@@ -414,12 +416,22 @@ button[aria-pressed=true],button[aria-expanded=true] {color:var(--sea);backgroun
 #labPixels{image-rendering:pixelated;width:81px;height:115px;border-radius:4px}
 .lab-key{line-height:23px;font-size:13px}
 .lab-key span{margin-left:auto;font-weight:600}
+#labFixed{display:flex;align-items:center;justify-content:space-between;gap:4px;margin-top:3px}
+#labFixed button,#labBlocked button{flex-shrink:0;min-height:29px}
+#labBlocked{border-bottom:1px solid var(--line);padding-bottom:5px;margin-bottom:5px}
+#labReason{color:#844514}
+#labSpots{display:flex;gap:4px;margin:10px 0 7px}
+#labSpots button{flex:1;min-height:50px;flex-direction:column;font-size:12px;background:var(--mist);gap:3px}
+#labSpots b{font-size:14px}
+#labSweepKey{display:flex;gap:4px 11px;flex-wrap:wrap;margin-top:6px}
+#labSweepKey span{display:flex;gap:5px;align-items:center}
+#labSweepKey span:before{content:'';background:#bdc9d3;border-radius:2px;width:9px;height:9px}
 #labSweep{display:flex;gap:2px;margin:10px 0 4px}
 #labSweep button{background:#bdc9d3;height:32px;flex:1;border-radius:3px}
-#labSweep button[data-hit=selected]{background:#ad5e1a}
-#labSweep button[data-hit=otherGlass]{background:#427d99}
-#labSweep button[data-hit=plants]{background:#21836a}
-#labSweep button[data-hit=obstacle]{background:#696776}
+#labSweepKey [data-hit=selected]:before,#labSweep button[data-hit=selected]{background:#ad5e1a}
+#labSweepKey [data-hit=otherGlass]:before,#labSweep button[data-hit=otherGlass]{background:#427d99}
+#labSweepKey [data-hit=plants]:before,#labSweep button[data-hit=plants]{background:#21836a}
+#labSweepKey [data-hit=obstacle]:before,#labSweep button[data-hit=obstacle]{background:#696776}
 #labSweep button[aria-pressed=true]{outline:2px solid var(--ink);outline-offset:1px}
 #labSweepText{font-size:13px;margin-top:6px;font-weight:600}
 #labDesk details{font-size:13px;margin-bottom:12px}
@@ -446,6 +458,7 @@ button[aria-pressed=true],button[aria-expanded=true] {color:var(--sea);backgroun
 #labMsg{top:calc(var(--top) + 54px);left:50%;transform:translateX(-50%);width:max-content;max-width:92%;padding:10px 16px}
 #labCompare{color:#d5e1eb}
 #labLive{font-weight:600}
+#labLive,#labCompare{text-wrap:balance;word-break:keep-all}
 .lab-keyline{gap:15px;font-size:12px;color:#eff6f8}
 .lab-keyline span{display:flex;align-items:center;gap:6px}
 .lab-keyline span:before{content:'';width:20px;height:3px;border-radius:1px;background:#ffc139}

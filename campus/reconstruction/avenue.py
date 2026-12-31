@@ -25,13 +25,13 @@ def planter(w,q,a,rng,tall):
         h=rng.uniform(.231,.419) if not tall else rng.uniform(.335,.632)
         shrub(w,r,h,.662,rng.choice(('739e26','4a7a2b','9ba532','65833c','447428')),width=.323,lod=1)
         if not tall and j%2==0:
-            w.item('blossoms',r,.661+h,.163,.134,.167,
-                   rng.choice(('898adc','97adee','748ce0','dda4be','eff0de')),j*1.08,'leaves',1)
+            w.item('petals',r,.652+h,.213,.184,.137,
+                   rng.choice(('898adc','97adee','748ce0','dda4be','eff0de')),j*1.08,'foliage',1)
         if tall and j%4==0:
             s=shift(r,j*.83,.082)
             h=rng.uniform(1.242,1.686)
             w.bar((*r,.691),(*s,h),.021,.019,'648422','bark',2)
-            w.item('blossoms',s,h,.099,.111,.202,'f06c3e',j,'leaves',1)
+            w.item('floret',s,h,.144,.145,.212,'f87935',j,'foliage',1)
 
 
 def standard(w,q,a,side,index):
@@ -114,7 +114,7 @@ def avenue(w,p,a):
                 if not band.contains(Point(pt)):continue
                 c=rng.choice(('91a932','abbd23','b6bd25','86a22b')) if side<0 else rng.choice(('476934','668338','518039'))
                 shrub(w,pt,rng.uniform(.364,.584),.293,c,width=.723,lod=1)
-                if j%42==0:w.item('blossoms',pt,.821,.19,.173,.209,'e8e1df',h,'leaves',2)
+                if j%42==0:w.item('daisy',pt,.821,.234,.201,.209,'f2ece1',h,'foliage',2)
         for i,y in enumerate([11.54,19.412,26.453,33.89,41.511,48.31,54.99,62.14,69.911,77.45,84.81]):
             if side<0 and y>50 or side>0 and (y<31.21 or y>74.912):continue
             x=side*(edge(side,y)+5.271)

@@ -28,6 +28,35 @@ function panes() {
   return plane
 }
 
+// Reuse the detailed asset. Index whole sets of six vertices so the
+// fragment and shadow shaders still address the correct leaf mask.
+// The ray sampler always receives the complete, non-indexed geometry.
+function distantPlant(o) {
+  const {form='',finish}=o.userData
+  if(!form.startsWith('grove_')&&!form.startsWith('tree_')&&
+     finish!=='forest')return
+  const geometry=o.geometry
+  const count=geometry.attributes.position.count
+  const coarse=new THREE.BufferGeometry()
+  for(const [key,value] of Object.entries(geometry.attributes))coarse.setAttribute(key,value)
+  coarse.boundingBox=geometry.boundingBox
+  coarse.boundingSphere=geometry.boundingSphere
+  if(finish==='bark'){
+    // Skeletons are stored in growth order. Retain the trunk and forks.
+    const ring=form.startsWith('tree_')?30:18
+    coarse.setDrawRange(0,Math.min(count,ring*12))
+  }else if(finish==='leaves'||finish==='forest'){
+    const group=finish==='forest'?4:form.startsWith('tree_')?2:3
+    const keep=group===3?2:group/2
+    const indices=[]
+    for(let i=0;i<count;i+=6*group){
+      for(let j=0;j<6*keep && i+j<count;j++)indices.push(i+j)
+    }
+    coarse.setIndex(indices)
+  }else return
+  return coarse
+}
+
 function setupShadow(size,crownMap) {
   const map = new THREE.WebGLRenderTarget(size,size)
   map.depthTexture = new THREE.DepthTexture(size,size,THREE.UnsignedIntType)
@@ -94,7 +123,7 @@ export async function makeCampus(canvas, data, model, urlFor, onInvalidate) {
   const indirect=daylight(renderer,scene,shadow.depth,lowPower?512:1024)
   const uniforms = {
     ...maps,...indirect.uniforms,
-    studyActive:uniform(false),studyMarked:uniform(false),studySun:uniform(false),
+    studyActive:uniform(false),studyMarked:uniform(false),studySun:uniform(false),studyIsolate:uniform(false),
     studyRight:uniform(vec()),studyUp:uniform(vec()),studyNormal:uniform(vec()),studyCenter:uniform(vec()),
     studySize:uniform(new THREE.Vector2()),studyIndex:uniform(GLASS.glass/GLASS.air),
     dotGrid:uniform(new THREE.Vector2(MARKER.pitch,MARKER.diameter*.5)),
@@ -168,7 +197,7 @@ export async function makeCampus(canvas, data, model, urlFor, onInvalidate) {
       && !['balustrade','sprays','leaves','bark','foliage'].includes(finish)))terrainOccluders.push(o)
     if (finish==='water')region.expandByObject(o)
     const flat = finish==='glass' && o.isInstancedMesh
-    const item = {o, finish, original:o.geometry, flat, site, lod, sphere,
+    const item = {o, finish, original:o.geometry, distant:distantPlant(o), flat, site, lod, sphere,
       structure:!!siteInfo, plant:isPlant.test(site), detail:!!siteInfo && o.isInstancedMesh}
     all.push(item)
   })
@@ -227,6 +256,7 @@ export async function makeCampus(canvas, data, model, urlFor, onInvalidate) {
     uniforms.studyUp.value.copy(up)
     uniforms.studySize.value.set(...half)
     uniforms.studyMarked.value=dots
+    uniforms.studyIsolate.value=config.reflectOnly
     uniforms.studySun.value=solar.y>0&&normal.dot(solar)>.000001
     if(uniforms.sun.value.distanceToSquared(solar)>1e-12){
       const keep=mood
@@ -261,6 +291,7 @@ export async function makeCampus(canvas, data, model, urlFor, onInvalidate) {
   function visible(pass,fast=false) {
     const shadowPass=pass==='shadow'||pass==='sky'
     const extra=pass!=='main'
+    const lab=pass==='window' && !!studyFace
     const ref=shadowPass ? groundSpot : pass==='probe' ? probe.position : camera.position
     const balanced=quality!=='high'
     const moving=fast&&balanced
@@ -273,9 +304,10 @@ export async function makeCampus(canvas, data, model, urlFor, onInvalidate) {
       let yes=true
       if(!plans && data.sites[site]?.status==='design')yes=false
       if(site==='Horizon' && extra)yes=false
-      if(lod===1 && (extra||moving||dist>(balanced?76:132)))yes=false
-      if(lod===2 && (pass==='probe'||moving||dist>(extra?67:balanced?137:226)))yes=false
-      if(finish==='sprays' && (extra || dist>(balanced?110:193)))yes=false
+      const detailed=lab && dist<180 && ['leaves','foliage','sprays','bark','palm'].includes(finish)
+      if(lod===1 && !detailed && (extra||moving||dist>(balanced?76:132)))yes=false
+      if(lod===2 && !detailed && (pass==='probe'||moving||dist>(extra?67:balanced?137:226)))yes=false
+      if(finish==='sprays' && !detailed && (extra || dist>(balanced?110:193)))yes=false
       if(lod===3 && dist>(balanced?870:1320)+camera.position.y*1.45)yes=false
       if(extra && ['balustrade','mark'].includes(finish))yes=false
       // Leaving out the lake allowed the grass below the water surface
@@ -300,6 +332,10 @@ export async function makeCampus(canvas, data, model, urlFor, onInvalidate) {
           && opaque.includes(finish) && (plans||data.sites[site]?.status!=='design')
       }
       if(flat)o.geometry=dist>58||extra||fast ? glass : b.original
+      if(b.distant){
+        const far=dist>(fast?45:extra?78:balanced?114:193)
+        o.geometry=!detailed&&far?b.distant:b.original
+      }
       o.visible=yes
     }
     if(studyOverlay)studyOverlay.visible=!extra
@@ -459,6 +495,16 @@ export async function makeCampus(canvas, data, model, urlFor, onInvalidate) {
     return {site:keyOf(object),point,normal:n,finish:object.userData.finish}
   }
   resize()
+  // Queue the shader variants together. Linking them one draw at a time
+  // stalls the first pass on cold drivers. The lake and the high-quality
+  // view use render targets, while balanced mode also draws to the canvas.
+  renderer.setRenderTarget(mirror)
+  try{
+    renderer.compile(scene,camera)
+  }finally{
+    renderer.setRenderTarget(null)
+  }
+  if(lowPower)renderer.compile(scene,camera)
   return {scene, camera, render, resize, hit, root, setStudy,
     studyGeometry:()=>({objects:all.filter(x=>data.sites[x.site]?.status!=='design'),
                        crown:maps.crownMap.value,spray:maps.sprayMap.value}),

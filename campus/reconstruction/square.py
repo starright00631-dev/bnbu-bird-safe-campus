@@ -128,7 +128,7 @@ def seating(w,x,X,y,Y,b,t,intervals):
             u=x+rng.uniform(.032,width-.032)
             v=front+rng.uniform(.51,depth-.119)
             if i%3==0:
-                w.item('tuft',at(u,v),top+.041,.42,.379,.14,rng.choice(('708943','819746','668336')),rng.random()*pi,'leaves',1)
+                w.item('tuft',at(u,v),top+.041,.42,.379,.14,rng.choice(('708943','819746','668336')),rng.random()*pi,'foliage',1)
         for l,r in pads:
             for k in range(5):
                 panel(w,(l+r)*.5,front+.022+.096*k,top+.044,r-l,.092,.114,shade('a7684d',1+(k-2)*.036),'timber')

@@ -45,7 +45,7 @@ function makeBird(){
   return body
 }
 
-export function studyVisual(engine){
+export function studyVisual(engine,cast){
   const overlay=new THREE.Group(),bird=makeBird()
   const colors={edge:0xfff4b8,frame:0xf6a421,path:0x1ee1de,in:0xffc139,out:0xff7635,stop:0xfaffff}
   const materials=Object.fromEntries(Object.entries(colors).map(([n,c])=>[n,paint(c)]))
@@ -91,14 +91,15 @@ export function studyVisual(engine){
     bird.position.lerpVectors(pathStart,pathEnd,fraction)
     bird.userData.stroke(seconds)
   }
-  function update(pane,result,sun,light,settings,viewMode){
+  function update(pane,result,sun,light,settings,viewMode,eye,reflectOnly){
     used=0
     const {width:w,height:h,normal}=pane
     const c=world(pane.center),n=world(normal)
     const info=viewMode==='context'&&settings.guides
     if(viewMode!=='inspect'&&settings.guides){
       const corner=(x,z)=>plus(world(location(pane,x*w*.5,z*h*.5)),n,.022)
-      const unit=Math.max(.017,Math.min(.024,w*.021))
+      const unit=viewMode==='eye'?Math.min(.015,eye.distanceTo(pane.center)*.0035):
+        Math.max(.017,Math.min(.024,w*.021))
       for(const s of [-1,1]){
         segment(corner(s,-1),corner(s,1),unit,'frame')
         segment(corner(-1,s),corner(1,s),unit,'frame')
@@ -129,11 +130,13 @@ export function studyVisual(engine){
     if(info&&light?.state==='sun'){
       const length=Math.min(5.7,Math.max(2.1,settings.distance*.61))
       arrow(plus(c,world(sun.direction),length),c,'in')
-      arrow(c,plus(c,world(light.reflected),length),'out')
+      const stop=cast(pane.center,light.reflected,length)
+      const distance=stop?stop.distance:length
+      if(distance>.025)arrow(c,plus(c,world(light.reflected),distance),'out')
     }
     for(let j=used;j<lines.length;j++)lines[j].visible=false
     engine.setStudy({normal:n,center:c,up:world(pane.up),right:world(pane.right),half:[w/2,h/2],
-                     dots:settings.dots,solar:world(sun.direction),overlay})
+                     dots:settings.dots,solar:world(sun.direction),overlay,reflectOnly})
   }
   function hide(){
     overlay.visible=false

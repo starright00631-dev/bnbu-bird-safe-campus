@@ -65,46 +65,69 @@ export function branch(leaves, alpha) {
   return c.canvas
 }
 
-// Rasterize a radial group of twigs into a small reusable alpha texture.
-// Individual leaf sprays and woody branches are separate at walking distance.
+// A crown is a collection of woody sprays. Start at the twig and draw
+// each leaf as two folded surfaces. Keep the gaps in the alpha channel:
+// the sun, viewer, reflection rays and the exchange file share this mask.
 export function crown() {
-  const c=sheet(512)
+  const c=sheet(768)
   let seed=59159
   const r=()=>(seed=seed*16807%2147483647)/2147483647
-  for(let j=0;j<92;j++) {
-    const a=j*2.39996+r()*.31
-    const radius=(.1+.9*Math.sqrt(1-j/92))*(.65+.35*r())
-    const x=256+176*radius*Math.cos(a), y=256+173*radius*Math.sin(a)
-    const color=(.49+.51*r())*(1-.36*radius)
-    c.lineCap='round'
-    c.lineWidth=2.5
-    c.strokeStyle='#56482b'
-    c.beginPath()
-    c.moveTo(256,256)
-    c.quadraticCurveTo(x,y*.54+122,x,y)
-    c.stroke()
-    // Each leaf is oriented along an arcing twig, with gaps at its tip.
-    for(let twig=0;twig<14;twig++){
-      const b=a+(r()-.5)*4.8
-      const dx=Math.cos(b),dy=Math.sin(b),length=21+52*r()
-      const u=x+r()*27-13.5,v=y+r()*27-13.5
-      c.lineWidth=.96
+  const leaf=(x,y,a,l,tone)=>{
+    const dx=Math.cos(a)*l,dy=Math.sin(a)*l
+    const width=.131+r()*.166
+    const curl=(r()-.5)*.31
+    const tipX=x+dx+dy*curl,tipY=y+dy-dx*curl
+    const midX=x+.48*dx,midY=y+.48*dy
+    for(const s of [-1,1]){
+      const w=width*s
+      const v=Math.floor(31+Math.min(218,tone*(s<0?197:157)))
+      c.fillStyle=`rgb(${v},${v},${Math.floor(v*.83)})`
       c.beginPath()
-      c.moveTo(u,v)
-      c.lineTo(u+dx*length,v+dy*length)
+      c.moveTo(x,y)
+      c.bezierCurveTo(x+.22*dx+dy*w,y+.22*dy-dx*w,
+        x+.66*dx+dy*w,y+.66*dy-dx*w,tipX,tipY)
+      c.quadraticCurveTo(midX,midY,x,y)
+      c.fill()
+    }
+    c.lineWidth=.65
+    c.strokeStyle='rgba(255,252,190,.4)'
+    c.beginPath()
+    c.moveTo(x,y)
+    c.quadraticCurveTo(midX,midY,tipX,tipY)
+    c.stroke()
+  }
+  c.lineCap='round'
+  for(let j=0;j<66;j++) {
+    const a=j*2.39996+r()*.32
+    const radius=(.16+.84*Math.sqrt(1-j/66))*(.69+.31*r())
+    const x=384+216*radius*Math.cos(a), y=384+217*radius*Math.sin(a)
+    const color=(.56+.52*r())*(.66+.34*radius)
+    c.lineWidth=2.76
+    c.strokeStyle='#61543a'
+    c.beginPath()
+    c.moveTo(384,384)
+    c.quadraticCurveTo(x,y*.54+177,x,y)
+    c.stroke()
+    for(let twig=0;twig<8;twig++){
+      const b=a+(r()-.5)*4.51
+      const dx=Math.cos(b),dy=Math.sin(b),length=36+92*r()
+      const u=x+r()*17-8.5,v=y+r()*17-8.5
+      const bend=(r()-.5)*.53
+      const light=color*(.76+.31*r())
+      c.lineWidth=1.63
+      c.strokeStyle='#706445'
+      c.beginPath()
+      c.moveTo(x,y)
+      c.quadraticCurveTo(u+dx*length*.5,v+dy*length*.5,
+        u+(dx-dy*bend)*length,v+(dy+dx*bend)*length)
       c.stroke()
-      const light=color*(.69+.44*r())
       for(let i=0;i<11;i++) {
-        const t=.124+i*.091
-        const s=(i%2===0?1:-1)
-        const tx=u+dx*length*t-dy*s*4
-        const ty=v+dy*length*t+dx*s*4
-        const size=5+r()*6
-        const value=Math.floor(35+Math.min(219,light*(.79+.64*r()+.49*t)*166))
-        c.fillStyle='rgb('+value+','+value+','+Math.floor(value*.83)+')'
-        c.beginPath()
-        c.ellipse(tx,ty,size,size*(.25+.28*r()),b+s*(.38+.79*r()),0,Math.PI*2)
-        c.fill()
+        const t=.123+i*.086
+        const s=i%2===0?1:-1
+        const tx=u+(dx-dy*bend*t)*length*t
+        const ty=v+(dy+dx*bend*t)*length*t
+        leaf(tx,ty,b+2*bend*t+s*(.59+.62*r()),(19+28*r())*(1.14-.36*t),
+          light*(.74+.38*r()+.39*t))
       }
     }
   }

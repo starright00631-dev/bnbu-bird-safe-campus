@@ -68,7 +68,7 @@ def bank(w,border,slope,breaks,palette,fall,rng):
                         flower=rng.choice(('ece6d9','c0c8ea','e2a8ce','f1e2ec'))
                         for k in range(4):
                             pt=shift(q,k*1.62,.124)
-                            w.item('blossoms',pt,z+rng.uniform(.291,.371),.146,.127,.102,flower,k*.51,'leaves',2)
+                            w.item('petals',pt,z+rng.uniform(.291,.371),.185,.174,.091,flower,k*.51,'foliage',2)
                     break
     add_walls(w,[(border,.13,.894)])
 

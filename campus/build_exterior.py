@@ -14,6 +14,7 @@ from reconstruction.sports import village
 from reconstruction.architecture import buildings
 from reconstruction.grounds import grounds
 from reconstruction.trees import garden, forest
+from reconstruction.groundcover import crossing
 from reconstruction.fixtures import fixtures
 from reconstruction.views import cameras
 
@@ -49,6 +50,7 @@ def build(tile):
     # Changes to window counts must not move trees into a camera or walkway.
     w.rng.seed(23067)
     garden(w)
+    crossing(w)
     w.rng.seed(78213)
     forest(w)
     cameras(w)

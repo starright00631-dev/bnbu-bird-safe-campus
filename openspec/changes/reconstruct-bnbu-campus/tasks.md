@@ -21,3 +21,9 @@
 
 - [x] 4.1 Integrate reproducible packaging, the research viewer, host-path checks and CI. Verify offline and hosted entries including legacy links.
 - [x] 4.2 Run automated suites and visual checks, refine the district and close views, and record performance, visual comparison limits and instructions in the release.
+
+## 5. Landscape and window experiment
+
+- [x] 5.1 Compare campus and residential photographs and the 360° tour with the V16 lawn, LRC garden, T29 bridge and existing planting. Model tree branches, leaves, flowering borders, shrubs and grass. Record inferred details separately from field observations.
+- [x] 5.2 Keep the glass experiment off at startup. Limit selection to three areas. Check sunlight, reflected plants, straight flight paths and paired simulations against the exported geometry. Keep simulations separate from visit records.
+- [x] 5.3 Check the three example views with real leaf masks, validate route clearance for branches and foliage and reopen the editable scene.

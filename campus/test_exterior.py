@@ -131,6 +131,98 @@ class CampusTest(unittest.TestCase):
         grow.cache_clear()
         np.testing.assert_array_equal(sample, grow(profiles[0])[0])
 
+    def test_plant_shapes_and_leaf_masks(self):
+        from reconstruction import botany, canopy
+        names=set()
+        counts={}
+        masks=set()
+        for node in self.glb['nodes'][1:]:
+            extra=node['extras']
+            form=extra.get('form')
+            if not form:continue
+            names.add((extra['site'],form))
+            attr=node['extensions']['EXT_mesh_gpu_instancing']['attributes']
+            counts[form]=counts.get(form,0)+len(self.array(attr['TRANSLATION']))
+            if extra['finish'] in ('sprays','forest','leaves'):
+                masks.add(node['mesh'])
+        for i in masks:
+            # The GPU, CPU ray sampler and shadow pass all use the same
+            # ABCCDA UV convention. Solid blades cannot use this material.
+            attrs=self.glb['meshes'][i]['primitives'][0]['attributes']
+            groups=self.array(attrs['POSITION']).reshape(-1,6,3)
+            np.testing.assert_array_equal(groups[:,2],groups[:,3])
+            np.testing.assert_array_equal(groups[:,0],groups[:,5])
+        for name in ('sward','tuft','grass','hedge','herb','flush','bilobed','palmate','petals','floret','prickles'):
+            self.assertGreater(counts.get(name,0),0,name)
+            self.assertTrue(np.isfinite(botany.template(name)).all())
+        for name in [('Island_border','floret'),('Island_border','herb'),('Clock_verge','stem'),
+                     ('Podium_garden','clipped'),('Podium_garden','hedge'),
+                     ('BoYaClock','sward'),('Arts_walk','sward'),('Podium_garden','sward')]:
+            self.assertTrue(name in names,name)
+        # A branch, crown and close sprays must share the same skeleton.
+        for name in counts:
+            if not name.startswith(('grove_leaf_','tree_leaf_')):continue
+            self.assertEqual(counts[name],counts[name.replace('_leaf_', '_tips_')])
+            self.assertEqual(counts[name],counts[name.replace('_leaf_', '_wood_')])
+            self.assertGreater(len(canopy.template(name)),0)
+        self.assertGreater(sum(n for k,n in counts.items() if '_leaf_' in k),4600)
+
+    def test_clock_plant_clearance(self):
+        from reconstruction.bo_ya_access import crossing, BASE, HIGH
+        from scipy.spatial.transform import Rotation
+        # Conservative bounds on each branch triangle or leaf card. The
+        # walk audit ignores cutout plants, which could hide an intrusion.
+        arc=np.array(crossing())
+        samples=np.vstack([arc,[14.65,49.51]])
+        heights=np.linspace(BASE+.068,HIGH+.084,len(arc))
+        checked=0
+        for node in self.glb['nodes'][1:]:
+            if node['extras']['finish'] not in ('leaves','sprays','foliage','bark'):continue
+            ext=node.get('extensions',{}).get('EXT_mesh_gpu_instancing')
+            if not ext:continue
+            attr=ext['attributes']
+            x,y,z=self.array(attr['TRANSLATION']).T
+            near=(x>-32)&(x<26)&(y>36)&(y<63)
+            if not near.any():continue
+            attrs=self.glb['meshes'][node['mesh']]['primitives'][0]['attributes']
+            local=self.array(attrs['POSITION'])
+            rot=Rotation.from_quat(self.array(attr['ROTATION'])[near]).as_matrix()
+            scale=self.array(attr['SCALE'])[near]
+            origin=self.array(attr['TRANSLATION'])[near]
+            pts=(local@(rot*scale[:,None,:]).transpose(0,2,1))+origin[:,None,:]
+            triangles=pts.reshape(-1,3,3)
+            low=triangles.min(axis=1)
+            high=triangles.max(axis=1)
+            checked+=len(low)
+            for i,(a,b) in enumerate(zip(samples,samples[1:])):
+                z1,z2=heights[i],heights[min(i+1,len(arc)-1)]
+                xo=(high[:,0]>a[0])&(low[:,0]<b[0])
+                zo=(high[:,2]>min(z1,z2)+.035)&(low[:,2]<max(z1,z2)+2.25)
+                yo=(high[:,1]>min(a[1],b[1])-1.99)&(low[:,1]<max(a[1],b[1])+1.99)
+                hits=xo&yo&zo
+                self.assertFalse(hits.any(),(node['name'],i,low[hits][:3]))
+        self.assertGreater(checked,10000)
+
+    def test_wooded_walk_clearance(self):
+        from reconstruction.arts_walk import centreline
+        # The path climbs past the middle of trees rooted below it. A
+        # trunk-only check misses branches and cutout leaves at eye level.
+        road=centreline()
+        checks=0
+        for node in self.glb['nodes'][1:]:
+            meta=node['extras']
+            if meta['site']!='Arts_grove' or '_spreading_' not in meta.get('form',''):continue
+            attr=node['extensions']['EXT_mesh_gpu_instancing']['attributes']
+            points=self.array(attr['TRANSLATION'])
+            scale=self.array(attr['SCALE'])
+            local=self.array(self.glb['meshes'][node['mesh']]['primitives'][0]['attributes']['POSITION'])
+            for (x,y,_),(sx,sy,_) in zip(points,scale):
+                if x>376:continue
+                extent=np.hypot(local[:,0]*sx,local[:,1]*sy).max()
+                self.assertGreater(road.distance(Point(x,y))-extent,2.,(meta['form'],x,y))
+                checks+=1
+        self.assertGreater(checks,100)
+
     def test_plant_clearance(self):
         trees=self.data['trees']
         self.assertGreater(len(trees),600)

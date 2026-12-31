@@ -8,11 +8,13 @@ from shapely.geometry import LineString, Polygon, Point, box
 from scipy.spatial import ConvexHull
 from .model import TAU, shift, sin, cos, shade, path_points, parts
 from .catalogue import BASE, WAYS, shape
-from . import canopy
+from . import botany, canopy
 
 def specimen(form):
     """Reusable templates. Trunk and crown axes are Z-up in the glTF parent."""
-    if form.startswith('tree_'):return canopy.template(form)
+    if form.startswith(('tree_','grove_')):return canopy.template(form)
+    if form in ('stem','prickles','twig','floret','daisy','petals','flush','palmate','bilobed','grass','tuft','sward','hedge','herb'):
+        return botany.template(form)
     rng=random.Random(8013+sum(ord(v) for v in form))
     triangles=[]
     def tri(a,b,c):
@@ -34,7 +36,7 @@ def specimen(form):
         for a,b,c in hull.simplices:
             if np.cross(pts[b]-pts[a],pts[c]-pts[a]).dot(pts[a]-q)<0:b,c=c,b
             tri(pts[a],pts[b],pts[c])
-    if form in ('oak','evergreen','stand','blossoms'):
+    if form in ('oak','evergreen','stand','blossoms','clipped'):
         # Four intersecting, inclined leaf fans form each small branch crown.
         # They are fixed in world space. Side and top silhouettes both carry
         # detail as the viewer walks beneath or looks down from a roof.
@@ -53,6 +55,13 @@ def specimen(form):
                 d=rng.uniform(.364,.614) if j else .595
                 p=np.array([r*cos(a),r*sin(a),rng.uniform(-.125,.15)])
                 fan(p,d,d*rng.uniform(.98,1.4),4)
+        elif form=='clipped':
+            # The underside is clear of the ground. Projecting paired
+            # leaves soften the rounded envelope at pedestrian distance.
+            fan(np.array([0.,0.,.027]),.933,.83,5)
+            for j in range(8):
+                a=j*TAU/8
+                fan(np.array([.316*cos(a),.316*sin(a),-.072]),.49,.53,3)
         elif form=='blossoms':
             for j in range(4):
                 a=j*2.3999632
@@ -78,42 +87,6 @@ def specimen(form):
             ball((d*cos(a),d*sin(a),z),(r,r,r*1.16),12,.24)
     elif form in ('bush','rock','cluster'):
         ball((0,0,0),(.51,.53,.51),23 if form=='bush' else 17,.195)
-    elif form in ('sprig','limbs'):
-        # Aligned woody branches and non-billboard leaf sprays. The same seed
-        # places the stem of each spray on the end of its supporting limb.
-        r=random.Random(817)
-        def stick(a,b,size):
-            if form!='limbs':return
-            across=np.cross(b-a,[0,0,1])
-            across*=size/max(.0001,np.linalg.norm(across))
-            vert=np.cross(b-a,across)
-            vert*=size/max(.0001,np.linalg.norm(vert))
-            for x,y in ((across,vert),(vert,-across),(-across,-vert),(-vert,across)):
-                quad(a+x,b+x*.62,b+y*.62,a+y)
-        for j in range(13):
-            a=j*2.399963+r.uniform(-.28,.28)
-            k=j/12
-            axis=np.array([cos(a),sin(a),0])
-            up=np.array([0.,0.,1.])
-            root=up*(-.48+k*.49)
-            elbow=axis*r.uniform(.11,.21)*(.98-.41*k)+up*(-.17+k*.38)
-            stick(root,elbow,.012)
-            for s in range(3):
-                b=a+(s-1)*.92+r.uniform(-.22,.22)
-                end=elbow+np.array([cos(b),sin(b),0])*r.uniform(.097,.19)*(1.06-.45*k)
-                end[2]+=r.uniform(-.072,.089)+.09*k
-                stick(elbow,end,.0062)
-                for i in range(5):
-                    c=b+(i-2)*.697+r.uniform(-.31,.31)
-                    radial=np.array([cos(c),sin(c),0])
-                    across=np.array([-sin(c),cos(c),0])
-                    elev=r.uniform(-.49,.86)+k*.54
-                    d=r.uniform(.146,.272)
-                    tip=end+d*(cos(elev)*radial+sin(elev)*up)
-                    offset=r.uniform(-1.39,1.39)
-                    normal=-radial*sin(elev)+up*cos(elev)
-                    x=d*r.uniform(.37,.57)*(across*cos(offset)+normal*sin(offset))
-                    if form=='sprig':quad(end-x,end+x,tip+x,tip-x)
     elif form in ('palm','pinne'):
         for j in range(19):
             a=j*2.3999632
@@ -154,33 +127,13 @@ def specimen(form):
                     left,right=old
                     quad(left,right,v+width,v-width)
                 old=v-width,v+width
-    elif form=='grass':
-        # A patch of long grass. Spread both roots and tips on the ground
-        # so the blades interlock instead of forming isolated conical tufts.
-        for i in range(24):
-            a=rng.uniform(0,TAU)
-            d=.48*math.sqrt(rng.random())
-            root=np.array([sin(a)*d,cos(a)*d,-.54])
-            tip=root+[.094+rng.uniform(-.12,.106),rng.uniform(-.11,.18),rng.uniform(.64,1.08)]
-            side=np.array([cos(a),-sin(a),0])*rng.uniform(.016,.036)
-            tri(root-side,root+side,tip)
-    elif form=='tuft':
-        for j in range(21):
-            a=j*2.3999632
-            xy=rng.uniform(.17,.48)
-            p=np.array([cos(a)*xy,sin(a)*xy,rng.uniform(.11,.5)])
-            center=(0,0,-.5)
-            u=np.array([-sin(a),cos(a),0])*.051
-            q=p*.62+np.array([0,0,-.038])
-            tri(center,q-u,q+u)
-            tri(q-u,p,q+u)
     else:raise KeyError(form)
     return np.array(triangles)
 
 from .trails import ground_height
 
-def tree(w,p,h,base=.02,style='broad',group=None):
-    rng=w.rng
+def tree(w,p,h,base=.02,style='broad',group=None,*,rng=None,max_radius=None):
+    if rng is None:rng=w.rng
     a=rng.uniform(0,TAU)
     x,y=p
     w.use(group or f'Grove_{math.floor(x/155)}_{math.floor(y/155)}')
@@ -199,35 +152,65 @@ def tree(w,p,h,base=.02,style='broad',group=None):
     # The design presents an open lawn along the main approach to the
     # north library. Keep its entrances and amphitheatre visible.
     if 1494 < y < 1578 and abs(x+158+(y-1494)*.5) < 5+(y-1494)*.25 and not blossom:return
-    profile=None if palm else canopy.form_id(x,y,thin)
-    # Stop the trunk inside the growing crown instead of continuing a
-    # constant-diameter pole through its upper branches.
-    w.pole(p,base-.22,base+z-(foliage*.417 if profile else 0),trunk,bark,'bark')
+    if not palm:
+        profile=canopy.form_id(x,y,thin)
+        # Widen the root collar, taper the trunk into the first branch
+        # whorl and stop there. Keep the tie on staked saplings in contact.
+        high=z-foliage*.432
+        w.item('stem',p,base+(high-.132)*.5,trunk*2.19,trunk*2.04,high+.132,bark,a,'bark')
     if palm:
+        w.pole(p,base-.22,base+z,trunk,bark,'bark')
         w.pole(p,base+z-.83,base+z+.074,trunk*1.32,'7e844c','bark')
         for j in range(1,round(z/.38)):
             w.pole(p,base+j*.38,base+j*.38+.031,trunk*1.15,'685944','bark',1)
         for form,lod in [('palm',0),('pinne',2)]:
             w.item(form,p,base+z,width,depth,foliage,green,a,'palm',lod)
     else:
-        if profile:
-            width=canopy.crown(w,profile,p,base,z,width,depth,foliage,a,bark,green)
-        else:
-            w.item('limbs',p,base+z,width,depth,foliage,bark,a,'bark',2)
-            w.item('oak' if not thin else 'evergreen',p,base+z,width*.935,depth*.935,foliage*.941,green,a,'leaves')
-            w.item('sprig',p,base+z,width,depth,foliage,green,a,'sprays',2)
+        # Match the lighter street crowns visible from the clock and
+        # the quieter blue-green woodland behind V16.
+        zone=canopy.stand(x,y)
+        if zone=='wood':
+            green=('426b3f','547339','396440','4c7748')[int(a*2)%4]
+        elif zone=='clock':
+            green=('829a3d','568038','7a9e38','486c36','80a149')[int(a*2)%5]
+        width=canopy.crown(w,profile,p,base,z,width,depth,foliage,a,bark,green,max_radius=max_radius)
         if blossom:
+            # Tips and blooms meet at the ends of real branches. Preserve
+            # the position stream used by the older district layouts.
+            nodes,_,size=canopy.grow(profile)
+            outer=nodes[(size==1)&(nodes[:,2]>-.18)]
             for k in range(8):
-                pt=shift(p,a+k*2.4,width*rng.uniform(.21,.36))
-                w.item('blossoms',pt,base+z+rng.uniform(-.05,.32)*foliage,width*.317,depth*.297,foliage*.29,
-                       rng.choice(('e28196','df86a9','d56288','ef9cb3')),a+k,'leaves',2)
+                spread=rng.uniform(.21,.36)
+                lift=rng.uniform(-.05,.32)
+                tone=rng.choice(('d84c90','e881a6','c7467a','f2a5c0'))
+                x0,y0,z0=outer[round(k*len(outer)/8)%len(outer)]
+                pos=shift(p,a,x0*width,y0*depth)
+                b=base+z+z0*foliage
+                d=min(.82,width*spread*.51)
+                w.item('bilobed',pos,b,d,d,d,green,a+k,'foliage',2)
+                w.item('floret',pos,b+.076,d,d,d*(.64+lift),tone,a+k,'foliage',2)
     w.trees.append([round(x,2),round(y,2),round(base+w.datum,2),round(h,1),round(width,1),style])
 
-def shrub(w,p,h,b,col,form='bush',width=None,lod=2):
-    a=w.rng.uniform(0,TAU)
-    leaves=form in ('bush','flower')
-    w.item('blossoms' if leaves else form,p,b+h*.43,width or h*1.36,width or h*1.17,h,
-            shade(col,w.rng.uniform(.89,1.14)),a,'leaves' if leaves else 'foliage',lod)
+def shrub(w,p,h,b,col,form='bush',width=None,lod=2,*,rng=None):
+    if rng is None:rng=w.rng
+    a=rng.uniform(0,TAU)
+    tint=shade(col,rng.uniform(.89,1.14))
+    sx,sy=width or h*1.36,width or h*1.17
+    if form=='clipped':
+        clipped_shrub(w,p,b,h,sx,tint,a)
+    elif form=='bush':
+        w.item('blossoms',p,b+h*.436,sx,sy,h,tint,a,'leaves',lod)
+        # Close silhouettes need a projecting fringe. Stagger it through
+        # each bed so it remains affordable in the long avenue plantings.
+        if (sx>.41 and a<1.61) or (sx>.284 and canopy.stand(*p) and a<3.04):
+            w.item('flush',p,b+h*.48,sx,sy,h,shade(tint,1.085),a,'sprays',2)
+            if a<.492 and h>.32:
+                w.item('hedge',p,b+h*.522,sx,sy,h,shade(tint,1.184),a,'foliage',2)
+    elif form=='flower':
+        w.item('petals',p,b+.53*h,sx,sy,h,tint,a,'foliage',lod)
+    else:
+        w.item(form,p,b+h*.43,sx,sy,h,tint,a,'foliage',lod)
+
 
 def garden(w):
     # Avoid roads, open water, parapets, sports surfaces, planted beds and
@@ -376,3 +359,82 @@ def forest(w):
             l=rng.uniform(11.4,17.24) if woods else rng.uniform(9.7,15.98)
             rise=rng.uniform(.77,1.13) if woods else rng.uniform(.57,.89)
             w.item('stand',(u,v),h+l*rise*.348,l,l*rng.uniform(.8,1.24),l*rise,rng.choice(colors),rng.uniform(0,TAU),'forest',3)
+
+
+def twig(w,m,n,d,bark):
+    x,y,dz=[n[i]-m[i] for i in range(3)]
+    midpoint=((m[0]+n[0])*.5,(m[1]+n[1])*.5)
+    w.item('twig',midpoint,(m[2]+n[2])*.5,math.dist(m,n),d,d,
+           bark,math.atan2(y,x),'bark',0,math.atan2(dz,math.hypot(x,y)))
+
+
+def clipped_shrub(w,p,z,h,d,col,angle):
+    """Short woody base and rounded clippings as on the raised lawn."""
+    rng=random.Random(round(331*p[0]+178*p[1]))
+    # Fan from a short, shared woody neck. The lowest leaves sit just
+    # above the soil. Avoid a ring of equidistant, exposed support poles.
+    collar=(*p,z+h*.122)
+    twig(w,(*p,z-.027),collar,.057,'493624')
+    for j in range(8):
+        a=angle+j*TAU/8+rng.uniform(-.214,.214)
+        q=shift(p,a,rng.uniform(.19,.376)*d)
+        joint=(*shift(p,a+.15,.131*d),z+h*rng.uniform(.214,.36))
+        twig(w,collar,joint,.033,'594431')
+        twig(w,joint,(*q,z+h*.591),.023,'594431')
+    w.item('clipped',p,z+h*.594,1.073*d,1.08*d,h*.886,col,angle,'leaves')
+    w.item('flush',p,z+h*.545,d,d,h*.948,shade(col,1.162),angle,'sprays',1)
+    # An upper ring and a wider skirt soften the outer silhouette.
+    for j in range(18):
+        a=angle+j*2.39996
+        u=(j+.5)/18
+        r=(.153+.259*u**.52)*d
+        q=shift(p,a,r)
+        tint=shade(col,rng.uniform(1.104,1.431))
+        w.item('hedge',q,z+h*(.838-.425*u**1.62),d*.357,d*.368,h*.443,
+               tint,a,'foliage',2)
+
+
+def waterfront_tree(w,p,z,h,pink,seed,clear=lambda q:True):
+    """Staked ornamental with sparse foliage, a light fork and drooping tips."""
+    rng=random.Random(seed)
+    bark='797953' if pink else '746352'
+    a=rng.uniform(0,TAU)
+    length=h*.494+.066
+    w.item('prickles' if pink else 'stem',p,z+length*.5-.066,
+           .169,.17,length,bark,a,'bark')
+    high=z+1.334
+    w.pole(p,high-.081,high+.064,.085,'99782c','metal')
+    for i in range(3):
+        q=shift(p,a+i*TAU/3,.678)
+        w.bar((*q,z),(*p,high),.043,.049,'917359','bark')
+
+    def limb(m,n,d):
+        twig(w,m,n,d,bark)
+
+    for j in range(9):
+        ang=a+j*2.397+rng.uniform(-.31,.22)
+        q=shift(p,ang,rng.uniform(.29,.81))
+        if not clear(q):continue
+        b=z+h*(.535+.267*j/8+rng.uniform(-.057,.052))
+        mid=(*shift(p,ang+.327,math.dist(p,q)*.421),b-rng.uniform(.096,.354))
+        limb((*p,z+h*(.338+.148*j/8)),mid,.071)
+        limb(mid,(*q,b),.045)
+        for i in range(4):
+            u=ang+rng.uniform(-1.338,1.531)
+            r=shift(q,u,rng.uniform(.147,.68))
+            if not clear(r):continue
+            v=b+rng.uniform(-.012,.187)*h
+            limb((*q,b),(*r,v),.029)
+            if pink:
+                w.item('palmate',r,v,.637,.647,.524,rng.choice(('739535','8ba542','638538','748635')),
+                       u,'foliage',0)
+                if rng.random()<.79:
+                    for d in (.454,.329):
+                        off=shift(r,u,.21-d*.41)
+                        w.item('floret',off,v+.056,d,d,d*.86,
+                               rng.choice(('e3398a','ef6098','e77eaa','f694bf')),u+d,'foliage',0)
+            else:
+                w.item('stand',r,v,.706,.681,.533,rng.choice(('789843','607636','7e8c3a','567d37')),
+                       u,'leaves',1)
+                w.item('bilobed',r,v,.84,.79,.66,'7b983c',u,'foliage',2)
+    w.trees.append([round(p[0],2),round(p[1],2),round(z,2),round(h,1),2.66,'blossom' if pink else 'slim'])

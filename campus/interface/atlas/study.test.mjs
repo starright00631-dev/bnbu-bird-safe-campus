@@ -3,9 +3,9 @@ import assert from 'node:assert/strict'
 import {readFileSync} from 'node:fs'
 import {BufferGeometry,Float32BufferAttribute,BoxGeometry,InstancedMesh,Matrix4,Vector3} from 'three'
 import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js'
-import {buildField,zones,startPane} from './study-field.js'
+import {buildField,zones,startPane,plantLayer,plantExample} from './study-field.js'
 import {sceneView} from './study-camera.js'
-import {solar,specular,location,finiteMirror,fresnel,exposure,runFlight,glintExample,sweep,mirrorSamples} from './study-math.js'
+import {solar,specular,location,finiteMirror,fresnel,exposure,runFlight,glintExample,glintTimes,clearApproach,sweep,mirrorSamples} from './study-math.js'
 import {trialModel,launchTest,record,report,readTrial,defaults} from './study-trial.js'
 import {merge} from './visits.js'
 import {ground} from './ground.js'
@@ -70,6 +70,29 @@ test('hidden samples are distinct from open paths and reflected vegetation',()=>
   assert.equal(mirrorSamples(pane,v(8,0,8),blocker).visibleReflectance,null)
 })
 
+test('plant types come from the first reflected hit and share the whole pane denominator',()=>{
+  const fields=[
+    {finish:'leaves',form:'tree_leaf_column_2'},
+    {finish:'sprays',form:'flush'},
+    {finish:'foliage',form:'floret'},
+    {finish:'turf',form:'box'},
+    {finish:'bark',form:'stem'}
+  ]
+  assert.deepEqual(fields.map(plantLayer),['canopy','shrubs','flowers','ground','wood'])
+  for(const form of ['hedge','herb','clipped','blossoms'])assert.equal(plantLayer({form}),'shrubs')
+  assert.equal(plantLayer({form:'blossoms',site:'Arts_walk'}),'shrubs')
+  let n=0
+  const samples=mirrorSamples(pane,v(8,0,8),(q,d,limit)=>{
+    if(limit<10)return q.z>8?blocker():null
+    if(q.y<=0)return null
+    return {kind:'plants',layer:plantLayer(fields[n++ % fields.length])}
+  })
+  assert.deepEqual(samples.plantCounts,{canopy:14,shrubs:14,flowers:14,ground:14,wood:14})
+  assert.equal(samples.total,280)
+  assert.equal(samples.layers.filter(Boolean).length,samples.counts.plants)
+  assert.ok(samples.cells.every((c,i)=>(c==='plants')===(samples.layers[i]!==null)))
+})
+
 function box(site,finish,x,y,z,width=2,height=3,depth=.04){
   const o=new InstancedMesh(new BoxGeometry().toNonIndexed(),undefined,1)
   o.userData={site,finish,form:'box'}
@@ -99,6 +122,45 @@ test('the first surface wins, even if a neighbouring pane or a leaf crosses seve
   // Cast along three exact grid planes, including a negative cell.
   const negative=buildField([box('Post','metal',-7,0,7,1,1,1)])
   close(negative.cast(v(0,0,7),v(-1,0,0)).distance,6.5)
+})
+
+test('the picker rejects buried backing glass, keeping partially exposed and tree-shaded sections',()=>{
+  const obscured=box('V16','glass',302,85,8)
+  const wall=box('Wall','stone',302.22,85,8,3,4)
+  const post=box('Wall','stone',302.22,85,8,.12,4)
+  const f=buildField([obscured,wall])
+  assert.equal(f.candidates,1)
+  assert.equal(f.panels.size,0)
+  assert.equal(f.cast(v(306,85,8),v(-1,0,0)).site,'Wall')
+  assert.equal(buildField([obscured,post]).panels.size,1)
+  assert.equal(buildField([obscured,box('Tree','leaves',302.35,85,8,4,8)]).panels.size,1)
+  const double=buildField([obscured,box('V16','glass',302.1,85,8)])
+  assert.equal(double.panels.size,1)
+  close(double.zones.artsSide[0].center.x,302.12,.001)
+})
+
+test('fixed locations, moving eyes and a user-requested clear start stay separate',()=>{
+  const s={...defaults,pitch:0}
+  const nearest=clearApproach(pane,s,(o,d)=>o.x>3?blocker():{distance:o.x,code:pane.code,kind:'glass'},()=>true)
+  assert.equal(nearest.distance,2)
+  assert.equal(s.distance,8)
+  assert.equal(clearApproach(pane,s,blocker,()=>true),null)
+  assert.equal(clearApproach(pane,s,clear,()=>false),null)
+  const cast=(o,d,max)=>{
+    if(o.x<=0||d.x>=0||-o.x/d.x>=max)return null
+    return {kind:'glass',site:'wall',finish:'glass',distance:-o.x/d.x,code:pane.code}
+  }
+  const solve=trialModel({cast},()=>true)
+  const flight=solve(pane,s)
+  assert.deepEqual(flight.views.map(p=>p.fraction),[0,.5,.9])
+  close(flight.views[1].meters,4)
+  close(flight.views[2].seconds,.9)
+  close(flight.views[2].eye.x,.8)
+  assert.equal(solve(pane,{...s,speed:4}).views[2].seconds,1.8)
+  const short=trialModel({cast:()=>({distance:.2,kind:'built'})},()=>true)(pane,s)
+  assert.deepEqual(short.views.map(p=>p.fraction),[0])
+  assert.ok(solve(pane,{...s,steer:16}).views[1].eye.y<0)
+  assert.deepEqual(glintTimes(pane,s.date,flight.result.eye,flight.trace,blocker),[])
 })
 
 test('leaf alpha works on both triangles, with non-uniform instance scale',()=>{
@@ -145,6 +207,8 @@ test('the actual model limits the study to three areas and keeps exports out of 
   assert.deepEqual(new Set(panels.map(p=>p.district)),new Set(['arts','lrc','link']))
   assert.equal(new Set(panels.map(p=>p.id)).size,panels.length)
   assert.deepEqual(new Set(Object.keys(field.zones)),new Set(Object.keys(zones)))
+  assert.deepEqual([field.candidates,field.panels.size],[3331,3077])
+  assert.deepEqual(['arts','lrc','link'].map(k=>panels.filter(p=>p.district===k).length),[652,1778,647])
   assert.ok(field.zones.deck.length>40)
   for(const p of panels){
     close(p.normal.length(),1)
@@ -157,6 +221,13 @@ test('the actual model limits the study to three areas and keeps exports out of 
     if(p.finish==='balustrade')assert.ok(p.width<1.9)
   }
   const allowed=launchTest(data,ground(data)),solve=trialModel(field,allowed)
+  for(const district of ['arts','lrc','link']){
+    const {pane:p,approach}=plantExample(field,district)
+    assert.equal(p.district,district)
+    const trial=solve(p,{...defaults,...approach})
+    assert.equal(trial.result?.kind,'selected',district)
+    assert.ok(trial.samples.counts.plants>0,district)
+  }
   const records=[]
   for(const id of ['artsSide','lake','deck']){
     const p=startPane(field,id)
@@ -165,7 +236,12 @@ test('the actual model limits the study to three areas and keeps exports out of 
     assert.equal(trial.samples.total,280)
     const example=glintExample(p,defaults,trial.trace,field.cast,allowed)
     assert.ok(example,id)
-    assert.equal(solve(p,example).light.glint,true,id)
+    const aligned=solve(p,example)
+    assert.equal(aligned.light.glint,true,id)
+    assert.ok(aligned.times.includes(example.minute))
+    for(const minute of aligned.times)assert.ok(exposure(p,aligned.result.eye,solar(example.date,minute),field.cast).glint)
+    assert.ok(aligned.views.every(s=>s.meters<aligned.result.meters))
+    assert.equal(aligned.views[0].samples,aligned.samples)
     const marked=solve(p,{...defaults,dots:true})
     assert.deepEqual(marked.samples,trial.samples)
     assert.deepEqual(marked.result,trial.result)
@@ -174,6 +250,14 @@ test('the actual model limits the study to three areas and keeps exports out of 
   const hash=data.model.sha256
   const pack=report(hash,records.slice(0,2))
   const raw=JSON.stringify(pack)
+  const old=JSON.parse(raw)
+  old.format='bnbu-window-simulation/1'
+  for(const {pane:p} of old.trials)p.number=field.legacy[p.zone].findIndex(item=>p.id===item.id)+1
+  assert.deepEqual(readTrial(old,hash,field).map(r=>r.pane.id),pack.trials.map(t=>t.pane.id))
+  const rejected=field.legacy.lake.find(p=>!field.panels.has(p.code))
+  old.trials[0].pane={zone:'lake',id:rejected.id,number:field.legacy.lake.indexOf(rejected)+1}
+  assert.throws(()=>readTrial(old,hash,field),/Covered glass/)
+  assert.ok(raw.length<256*1024)
   assert.throws(()=>merge(raw,[],data))
   assert.throws(()=>readTrial(pack,'other-model',field))
   assert.throws(()=>readTrial({format:'bnbu-field-visits/1',visits:[]},hash,field))

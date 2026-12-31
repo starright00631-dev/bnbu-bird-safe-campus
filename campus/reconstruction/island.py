@@ -256,3 +256,80 @@ def arch(w,line,width):
             w.pole(p,-.31,.29,.37,'6f7874','stone')
     for s in (-1,1):
         w.pole(coord(length,s*side),.71,1.812,.031,'727c7c','metal')
+
+
+def boardwalk_garden(w,axis):
+    """The timber-edged bank in the view toward the LRC and T4.
+
+    Follow the mapped curve. The opening in the taller bed is the start
+    of the stepping stones. The entrance to the bridge remains open.
+    """
+    from .groundcover import border, DEEP
+    from .trees import waterfront_tree
+    from .circulation import add_walls
+    w.use('Island_border')
+    def at(s,d):
+        v=axis.interpolate(s)
+        u=axis.interpolate(s+.017)
+        return shift((v.x,v.y),math.atan2(u.y-v.y,u.x-v.x),0,d)
+    def band(start,end,inside,outside):
+        n=math.ceil((end-start)/.43)
+        steps=[start+(end-start)*i/n for i in range(n+1)]
+        return Polygon([at(i,inside) for i in steps]+[at(i,outside) for i in steps[::-1]]).buffer(0)
+
+    # Low violet flowers and narrow leaves between the deck and the
+    # lake. Heights follow the boardwalk, independent of the island berm.
+    edge=band(3.68,31.85,-2.121,-3.67).difference(w.lakes)
+    w.slab(edge,.04,.628,'6b7841','meadow')
+    w.rim(edge,.48,.676,.076,'7f705b','stone')
+    # The low strip is fine, bright foliage with occasional violet flowers.
+    # Its upper layer is a continuous row of narrow paired leaves.
+    border(w,edge,.619,763,('496f25','5c8033','588134','43752c'),.39)
+    rng=random.Random(671)
+    for i in range(183):
+        s=3.86+i*.153
+        for j in range(4):
+            p=at(s+rng.uniform(-.054,.054),-2.31-j*.313+rng.uniform(-.085,.085))
+            if not edge.contains(Point(p)):continue
+            angle=rng.random()*TAU
+            h=rng.uniform(.394,.642)
+            d=rng.uniform(.443,.614)
+            col=rng.choice(('417328','68952a','82a63c','577f27','7b9d32'))
+            w.item('herb',p,.623+h*.5,d,d,h,col,angle,'foliage',1)
+            if rng.random()<.128:
+                size=rng.uniform(.143,.241)
+                w.item('floret',p,.623+h*.921,size,size,size*.974,
+                       rng.choice(('b352c6','cd6fdf','9554c7')),angle,'foliage',1)
+    for s in (5.078,13.33,21.41,29.66):
+        p=at(s,-2.748)
+        w.pole(p,.477,1.472,.049,'898877','metal',1)
+        for j in range(4):
+            b=1.228+.079*j
+            w.pole(p,b,b+.051,.073,'f6e7c0','lamp',1)
+            w.pole(p,b+.05,b+.071,.11,'777565','metal',1)
+    # Narrow vertical boards with a projecting coping. The bed ends
+    # before the stone path at 272.77, -50.9.
+    timber=band(3.26,17.47,2.13,4.44)
+    w.slab(timber,.071,1.182,'90523d','timber')
+    w.rim(timber,1.177,1.267,.202,'a26249','timber')
+    soil=timber.buffer(-.117)
+    w.slab(soil,1.181,1.212,'533f31','surface')
+    for s in range(95):
+        p=at(3.31+s*.149,2.118)
+        w.pole(p,.706,1.175,.007,'62372c','timber',2)
+    add_walls(w,[(timber,.07,1.267)])
+    border(w,soil,1.209,981,DEEP,1.066)
+    # The raised side has a clipped lip below taller woody growth.
+    for j in range(76):
+        p=at(3.524+.181*j,2.392)
+        d=rng.uniform(.49,.602)
+        h=rng.uniform(.275,.375)
+        w.item('herb',p,1.204+h*.5,d,d,h,rng.choice(('4f7d29','5b832e','3d6724')),
+               rng.random()*TAU,'foliage',1)
+        p=at(3.524+.181*j,2.998)
+        h=rng.uniform(.882,1.447)
+        w.item('hedge',p,1.209+h*.532,.961,.938,h,rng.choice(DEEP),rng.random()*TAU,'foliage',1)
+    for s,h,seed in ((8.361,4.521,369),(15.66,4.715,815)):
+        p=at(s,3.213)
+        waterfront_tree(w,p,1.209,h,True,seed)
+    w.exclusion.extend([edge,timber])

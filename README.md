@@ -10,10 +10,17 @@ Use this campus model to plan where to look for reflections and where to check f
 
 1. [Open the 3D campus](https://starright00631-dev.github.io/bnbu-bird-safe-campus/) and choose **Window lab** (the flask). The experiment stays off until you open it.
 2. Pick **V16** by Arts Hill, **LRC** by the lake, or **T29 – T8** by the bridge. Tap a glass section or use the arrows. Choose **Bird view** to see the reflection from the starting point.
-3. Change the date and local time. **Find a glint** looks for a position where the sun reflects toward the start. Choose **Run flight** to see what a straight path reaches first. **Turn** changes the direction.
-4. Select **Keep as A**, change one setting and compare the readings. **Save trial** downloads a file you can reopen with the same model. **Exterior dots** previews their appearance. It has no effect on the calculations.
+3. For a quick example, choose **LRC** and **See pink flowers in the glass**. Try **Halfway** and **90% along**. The same button at V16 shows the lawn and hedge. At the bridge it shows shrubs. **Show plant types** breaks down the reflection. **Isolate reflection** hides the room behind the glass.
+4. Change the date and local time. **Find a glint** looks for a position where the sun reflects toward the start. Choose **Run flight** to see what a straight path reaches first. **Turn** changes the direction.
+5. Select **Keep as A**, change one setting and compare the readings. **Save trial** downloads a file you can reopen with the same model. **Exterior dots** previews their appearance. It has no effect on the calculations.
 
 [How the experiment works](campus/EXTERIOR_REFERENCES.md#window-lab) explains the assumptions behind the glass, plants and paths. Use **Field notes** for actual searches only. Those records stay on your device and are separate from experiments. Export a backup before changing devices.
+
+## Compare vegetation around the windows
+
+![Flowering trees and low planting on the island facing the library windows, rendered in the campus model](docs/lrc-flowerwalk.jpg)
+
+Open the view menu at the bottom of the map. Try **Flowering trees opposite the LRC**, **V16 and the Arts Hill path**, then **Crossing from the clock lawn**. Compare the open lawn with the low flower beds and the taller trees beside the glass rail. **Clipped shrubs between V25 and T29** shows the garden above the activity centre. [Planting references and limits](campus/EXTERIOR_REFERENCES.md#read-the-planting) explain how the photos guided the model.
 
 ## Explore the campus offline
 

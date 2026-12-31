@@ -205,7 +205,7 @@ def lake_rail(w,p,a,length,b,h):
         w.box(shift(p,a,length/2),b+h*f,length+.015,d,d,'c7c8c3',a,'metal')
 
 def bridges(w):
-    from .island import meadow, arch
+    from .island import meadow, arch, boardwalk_garden
     w.use("Lake_walk")
     from .grounds import PIER_STEPS
     arrivals=shapely.union_all([LineString([p,q]).buffer(2.278,cap_style=2) for p,q in PIER_STEPS])
@@ -246,13 +246,22 @@ def bridges(w):
                         last=min(length,(right-outside[0])/cos(a))
                         lake_rail(w,shift(outside,a,first),a,last-first,top,.864)
                 elif i==1091010419:
-                    lake_rail(w,outside,a,length,top,1.05)
+                    # In the boardwalk photograph a low flowering bed,
+                    # with short lights, follows this stretch of water.
+                    s=line.project(Point(p))
+                    if s<3.68:lake_rail(w,outside,a,min(length,3.68-s),top,1.05)
+                    if s+length>31.85:
+                        start=max(0.,31.85-s)
+                        lake_rail(w,shift(outside,a,start),a,length-start,top,1.05)
                 else:rail(w,outside,a,length,top,1.08)
                 w.box(shift(outside,a,length/2),top-.33,length+.075,.17,.33,'adaba1',a,'stone')
             if lake:
                 n=math.ceil(length/.214)
                 for k in range(n):
-                    w.box(shift(p,a,k*length/n),top+.003, .007,width-.04,.009,'69443b',a,'timber',1)
+                    # A joint is a fine seam, not an upstand that casts a
+                    # second dark band across the walker’s view at low sun.
+                    w.box(shift(p,a,k*length/n),top-.002,.005,width-.04,.007,'865e4a',a,'timber',1)
+        if i==1091010419:boardwalk_garden(w,line)
         for p,a in path_points(line,5.7,1):
             for s in (-1,1):
                 w.pole(shift(p,a,0,s*width*.32),-.15,top-.3,.125 if lake else .225,'b5b1a5')

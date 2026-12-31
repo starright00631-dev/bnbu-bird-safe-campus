@@ -75,6 +75,7 @@ def plaza(w,studio,road):
         w.slab(pit,DECK,DECK+.047,'89a355','meadow')
         w.rim(pit,DECK+.027,DECK+.092,.103,'79766b','stone')
         tree(w,q,4.928,DECK+.074,'slim','Arts_grove')
+        w.use('Arts_walk')
         for angle in (0,2*pi/3,4*pi/3):
             w.bar((*shift(q,angle,.698),DECK+.067),(*q,DECK+1.947),.048,.052,'817050','timber')
     for q in ((343.102,73.613),(354.673,98.306)):
@@ -186,26 +187,31 @@ def bank_details(w,road,stone,rim,crest,outer,surface,rng):
             w.bar((*p,z+2.984),(*q,h+2.984),.092,.089,'355559','metal')
             w.pole(p,z+1.253,z+3.04,.056,'314856','metal')
     add_walls(w,[(crest.buffer(.16),.153,UPPER+3.246)])
+    # Keep this woodland independent of changes to the roof garden. The
+    # low branches appear at walking height where the path climbs the bank.
+    foliage=Random(16832)
     # Plant up to the fence. Keep trunks and shrubs away from the road.
     for p,a in path_points(crest,2.729,.25):
         for k in (1.7,5.9,12.5,18.6):
             q=shift(p,a,rng.uniform(-1.68,1.68),k+rng.uniform(-.878,1.098))
-            if not outer.contains(Point(q)) or road.distance(Point(q))<4.229:continue
-            tree(w,q,PROFILE.z(q[0])+rng.uniform(6.786,13.39),.095,'broad','Arts_grove')
+            gap=road.distance(Point(q))
+            if not outer.contains(Point(q)) or gap<4.229:continue
+            tree(w,q,PROFILE.z(q[0])+rng.uniform(6.786,13.39),.095,'broad','Arts_grove',
+                 rng=foliage,max_radius=gap-2.06)
     for side in (-1,1):
         line=LineString(ROAD[28:33][::-1]).offset_curve(3.238*side)
         for p,a in path_points(line,.438,.428):
             q=shift(p,a,.136,rng.uniform(-.367,.269))
             if stone.distance(Point(q))<.633 or not rim.contains(Point(q)):continue
             shrub(w,q,rng.uniform(.683,1.328),surface(*q)-.14,
-                  rng.choice(('40592e','57743a','47673c','688238')),width=1.613,lod=0)
+                  rng.choice(('40592e','57743a','47673c','688238')),width=1.613,lod=0,rng=foliage)
     # The angled edge under the woodland walk reads as continuous low
     # planting in the aerial, merging into the side lawn.
     for off in (4.18,5.27,6.224):
         for q,a in path_points(road.offset_curve(-off),.693,.215):
             if q[0]<320 or q[0]>354 or not rim.contains(Point(q)) or road.distance(Point(q))<3.51:continue
             pos=shift(q,a,0,rng.uniform(-.361,.274))
-            shrub(w,pos,rng.uniform(.516,1.015),surface(*pos)-.17,rng.choice(('475f30','5a713a','6d8243','657b37')),width=1.281,lod=0)
+            shrub(w,pos,rng.uniform(.516,1.015),surface(*pos)-.17,rng.choice(('475f30','5a713a','6d8243','657b37')),width=1.281,lod=0,rng=foliage)
     # The lower hillside continues behind the studio and archery pitch.
     # Keep the verge clear of the covered passage.
     woodland=Polygon([(376.399,110.17),(389.438,102.361),(403.802,81.92),
@@ -213,7 +219,7 @@ def bank_details(w,road,stone,rim,crest,outer,surface,rng):
     for _ in range(113):
         q=rng.uniform(377,423),rng.uniform(50,126)
         if woodland.contains(Point(q)) and not w.base.intersects(Point(q)):
-            tree(w,q,rng.uniform(7.73,16.45),.095,'broad','Arts_grove')
+            tree(w,q,rng.uniform(7.73,16.45),.095,'broad','Arts_grove',rng=foliage)
     for p in ((324.359,118.42),(335.919,124.617),(348.285,119.928),(358.609,115.291)):
         b=surface(*p)
         w.pole(p,b-.276,b+3.894,.052,'b5b4aa','metal')
@@ -262,7 +268,14 @@ def grounds(w,pad):
     bank_side=Polygon([(307.84,57.291),(322.05,112.451),(329.4,116.843),(335.33,117.261),
                        (329.06,55.641),(313.041,56.624)])
     lawn=lawn.union(bank_side).difference(apron).difference(w.v16_court).difference(w.lakes)
-    w.slab(lawn,.052,DECK-.022,'829651','meadow')
+    w.slab(lawn,.052,DECK-.022,'798749','meadow')
+    from .groundcover import sward, border, DEEP
+    # The 360° view leaves most of the grass open. The irregular dark
+    # edge lies below the long V16 boundary and continues to the bank.
+    clear=lawn.intersection(shapely.box(307,50,363,97.7)).difference(route.buffer(2.3))
+    sward(w,clear,DECK-.022,407,1.85)
+    foot=clear.intersection(w.v16_court.buffer(1.239))
+    border(w,foot,DECK-.022,409,DEEP,.472)
     surface(w,lawn,DECK-.022)
     w.exclusion.append(lawn)
     stone=path(w,route,apron)

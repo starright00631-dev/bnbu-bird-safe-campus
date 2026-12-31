@@ -141,5 +141,5 @@ def flowers(w,p,a,inner):
         for j in range(4):
             r=shift(q,2.4*j,rng.uniform(.01,.079))
             h=height+.311+rng.uniform(-.056,.037)
-            w.item('blossoms',r,h,head,head*.944,head*.846,shade(color,rng.uniform(.94,1.128)),
-                   rng.random()*tau,'leaves',1 if j>1 else 0)
+            w.item('petals',r,h,head*1.26,head*1.15,head*.846,shade(color,rng.uniform(.94,1.128)),
+                   rng.random()*tau,'foliage',1 if j>1 else 0)

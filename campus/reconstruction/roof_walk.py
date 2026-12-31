@@ -104,7 +104,9 @@ def promenade(w,podium,blocks,rng):
     # Turf to either side. The outer wire guard stays clear of the walk.
     court=roof.intersection(Polygon([(-100,28),(-76,2),(-41,14),(-15,12),(-14,64),(-35,109),(-92,92)]))
     grass=court.difference(foot.buffer(.04)).difference(light).simplify(.063)
-    w.slab(grass,BASE+.003,ground-.003,'899e51','meadow')
+    w.slab(grass,BASE+.003,ground-.003,'79804c','meadow')
+    from .groundcover import sward
+    sward(w,grass,ground-.003,274,.82)
     w.rim(grass,ground-.009,ground+.015,.106,'b4b2a0','stone')
     return grass,ground
 
@@ -112,7 +114,7 @@ def promenade(w,podium,blocks,rng):
 def bollards(w,grass,ground):
     """Low lamps and white slab seats at the turn, below the tree crowns."""
     for p,a in (((-49.08,56.623),.532),((-56.649,60.873),.87),
-                ((-49.049,40.216),.917),((-69.29,57.27),.49),((-55.19,42.769),.835)):
+                ((-49.049,40.216),.917),((-69.29,57.27),.49),((-54.66,44.569),-.33)):
         if not grass.contains(Point(p).buffer(.872)):continue
         w.box(p,ground+.421,2.181,.627,.112,'d5d3c6',a,'stone')
         for s in (-.736,.736):

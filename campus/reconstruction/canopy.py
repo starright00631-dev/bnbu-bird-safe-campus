@@ -1,4 +1,4 @@
-"""Local tree forms for the three glazing study areas.
+"""Shared tree forms, with finer branches in the glazing study areas.
 
 Tree centres come from the district builders. The shape of each crown is
 synthetic. A space-colonisation step grows branches towards clouds of buds.
@@ -18,16 +18,20 @@ def stand(x,y):
     if 90 < x < 188 and -118 < y < 1:
         return 'beds'
     if -21 < x < 44 and 13 < y < 88:
-        return 'clock' if x<16 and y<49 else 'street'
+        return 'clock' if x<16 and y<57 else 'street'
     return None
 
 
 def form_id(x,y,slim):
+    """Keep the number of silhouettes per batch small enough for phones."""
     label=stand(x,y)
-    if not label:return None
-    seed=(floor(x*31)^floor(y*43))%4
+    seed=floor(x*31)^floor(y*43)
+    if not label:
+        # Outside the close study area use a smaller growth problem and
+        # triangular wood. Rotations and anisotropic scale vary per tree.
+        return 'spire_1' if slim else f'avenue_{seed%2}'
     typ='column' if slim else 'spreading' if label in ('clock','wood') else 'rounded'
-    return f'{typ}_{seed}'
+    return f'{typ}_{seed%4}'
 
 
 def unit(v):
@@ -41,14 +45,17 @@ def grow(profile):
     # Each crown has its own lean, clumps, fine gaps and slightly asymmetric
     # envelope. Buds are sampled once, then removed once a node reaches them.
     lean=rng.uniform(-.13,.13,2)
+    light=typ in ('avenue','spire')
+    column=typ in ('column','spire')
+    count=10 if light else 15
     clouds=[]
-    for j in range(15):
-        t=(j+.5)/15
+    for j in range(count):
+        t=(j+.5)/count
         a=j*2.399963+rng.uniform(-.24,.24)
-        radius=.35*(1.-.67*t**3) if typ=='column' else .392*sin(.42+2.54*t)**.5
+        radius=.35*(1.-.67*t**3) if column else .392*sin(.42+2.54*t)**.5
         z=-.233+.61*t if typ!='spreading' else -.175+.493*t
         p=np.array([radius*cos(a)+lean[0]*t,radius*sin(a)+lean[1]*t,z])
-        clouds.append(p+rng.normal(size=(12,3))*[.074,.074,.065])
+        clouds.append(p+rng.normal(size=(6 if light else 12,3))*[.074,.074,.065])
     buds=np.clip(np.vstack(clouds),[-.48,-.48,-.345],[.48,.48,.446])
     nodes=[np.array([.0,.0,-.485])]
     parents=[-1]
@@ -56,19 +63,19 @@ def grow(profile):
         nodes.append(np.array([*(lean*j*.065),-.485+j*.091]))
         parents.append(j-1)
     for _ in range(12):
-        if not len(buds) or len(nodes)>155:break
+        if not len(buds) or len(nodes)>(58 if light else 155):break
         pts=np.array(nodes)
         delta=buds[:,None,:]-pts[None,:,:]
         ds=(delta*delta).sum(axis=2)
         nearest=ds.argmin(axis=1)
-        remaining=ds.min(axis=1)>.087**2
+        remaining=ds.min(axis=1)>(.111 if light else .087)**2
         buds=buds[remaining]
         targets=nearest[remaining]
         for i in np.unique(targets):
             d=buds[targets==i]-pts[i]
             d/=np.linalg.norm(d,axis=1)[:,None]
             v=unit(d.mean(axis=0)+np.array([0.,0.,.126])+rng.normal(0,.059,3))
-            tip=pts[i]+v*rng.uniform(.069,.097)
+            tip=pts[i]+v*(rng.uniform(.098,.132) if light else rng.uniform(.069,.097))
             if np.min(np.linalg.norm(tip-pts,axis=1))<.039:continue
             nodes.append(tip)
             parents.append(int(i))
@@ -80,7 +87,9 @@ def grow(profile):
 
 @lru_cache(None)
 def template(form):
-    _,part,profile=form.split('_',2)
+    family,part,profile=form.split('_',2)
+    light=family=='grove'
+    sides=3 if light else 5
     nodes,parent,size=grow(profile)
     rng=np.random.default_rng(511+int(profile[-1])*675)
     mesh=[]
@@ -94,22 +103,22 @@ def template(form):
         v=np.cross(axis,u)
         if part=='wood':
             # Cross sectional area increases with downstream branching.
-            r=.00265*size[i]**.42
+            r=(.00394 if light else .00265)*size[i]**.42
             end=r*(.49 if size[i]==1 else .85)
-            edges=[u*cos(j*tau/5)+v*sin(j*tau/5) for j in range(5)]
+            edges=[u*cos(j*tau/sides)+v*sin(j*tau/sides) for j in range(sides)]
             for a,b in zip(edges,edges[1:]+edges[:1]):
                 card(p+a*r*1.15,p+b*r*1.15,q+b*end,q+a*end)
         elif size[i]<=2 and q[2]>-.341:
             # The small sprays continue directly from woody branch tips.
             # Larger clusters intersect at different inclinations so a
             # canopy still reads as foliage from above and below.
-            for j in range(2 if part=='leaf' else 3):
+            for j in range((2 if part=='leaf' else 3) if not light else (3 if part=='leaf' else 4)):
                 a=rng.uniform(.0,tau)
                 right=u*cos(a)+v*sin(a)
                 out=v*cos(a)-u*sin(a)
                 if part=='leaf':
-                    half=rng.uniform(.087,.157)
-                    side=unit(axis+.3*out) if not j else unit(out-axis*.49)
+                    half=rng.uniform(.136,.222) if light else rng.uniform(.086,.153)
+                    side=unit(axis+.3*out) if not j else unit(out+axis*(.78 if j==2 else -.49))
                     center=q+axis*.006
                     if i%5==0:half*=1.172
                     card(center-half*right-half*side,center+half*right-half*side,
@@ -121,13 +130,38 @@ def template(form):
     return np.asarray(mesh)
 
 
-def crown(w,profile,p,base,z,width,depth,height,a,bark,leaf):
+def crown(w,profile,p,base,z,width,depth,height,a,bark,leaf,*,max_radius=None):
     # Set the same rotation and scale on all layers. Branches visible
     # through the reflective pane then match the outline of the foliage.
     if profile.startswith('spreading'):
         width*=1.079
         depth*=1.093
+    light=profile.startswith(('avenue_', 'spire_'))
+    family='grove_' if light else 'tree_'
+    if max_radius is not None:
+        # On a bend every point of the centreline is at least this radius
+        # plus the path width away. Include translucent leaves in the bound.
+        span=max(np.hypot(v[:,0]*width,v[:,1]*depth).max()
+                 for v in (template(family+part+'_'+profile)
+                           for part in ('wood','leaf','tips')))
+        trim=min(1.,max_radius/max(.01,span))
+        width*=trim
+        depth*=trim
+    if -22 < p[0] < 4 and 42 < p[1] < 58 and base < .1:
+        # Lower-verge crowns meet the bridge at head height. Prune all
+        # layers together, using the actual north/south outline after
+        # rotation. Allow for the small bow in the rail, not a straight
+        # chord between the two landings.
+        side=1 if p[1]<49 else -1
+        gap=46.44-p[1] if side==1 else p[1]-52.31
+        if gap>0:
+            span=max(np.max(side*(vertices[:,0]*width*sin(a)+vertices[:,1]*depth*cos(a)))
+                     for vertices in (template(family+part+'_'+profile)
+                                      for part in ('wood','leaf','tips')))
+            trim=min(1.,gap/max(.01,span))
+            width*=trim
+            depth*=trim
     for part,material,color,lod in [('wood','bark',bark,0),
                                   ('leaf','leaves',leaf,0),('tips','sprays',leaf,2)]:
-        w.item('tree_'+part+'_'+profile,p,base+z,width,depth,height,color,a,material,lod)
+        w.item(family+part+'_'+profile,p,base+z,width,depth,height,color,a,material,lod)
     return width

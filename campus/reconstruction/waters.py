@@ -74,7 +74,7 @@ def bed(w,f,x,X,d,D,z,seed):
         if tall and i%2:
             h=rng.uniform(.41,.913)
             w.item('tuft',q,z-.11,.538,.608,h,rng.choice(('899541','719042','688036')),
-                   rng.random()*2*pi,'leaves',1)
+                   rng.random()*2*pi,'foliage',1)
         else:
             c=rng.choice(('883831','a14933','752e22','712c23','a35331','8c4032')) if not tall else '6c8635'
             shrub(w,q,rng.uniform(.241,.45),z-.045,c,width=.567,lod=1)

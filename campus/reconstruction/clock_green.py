@@ -38,7 +38,13 @@ def lychee_garden(w,ground,rng):
         (39.46,12.263),(37.07,13.922),(34.261,12.81),(33.27,14.21),
         (30.81,13.98),(28.72,11.61),(24.57,14.382)])
     walks=walks.union(apron)
-    w.slab(lawn.difference(walks),.128,.174,'819b47','meadow')
+    from .groundcover import sward
+    green=lawn.difference(walks)
+    w.slab(green,.128,.174,'81934a','meadow')
+    pads=shapely.union_all([Point(p).buffer(r) for p,r in
+           [((40.32,13.6),1.1),((43.11,14.252),1.19),((46.12,15.93),1.52),
+            ((47.762,14.484),.948),((30.86,29.38),2.6)]])
+    sward(w,green.difference(pads),.174,730)
     w.slab(walks,.133,.202,'c9c5ba','paving')
     w.rim(walks,.195,.223,.149,'dad7c8','stone')
     inside=apron.buffer(-.371,join_style=2).difference(front.buffer(1.75))
@@ -71,7 +77,7 @@ def lychee_garden(w,ground,rng):
             a=k*2.39
             t=(k/38)**.5
             shrub(w,shift((x,y),a,r*t),r*(1.01-.33*t**2),.144,
-                'a6b948' if x<39 else '588538',width=r*.72,lod=1 if k%4 else 0)
+                '8c9e42' if x<39 else '507e38',width=r*.72,lod=1 if k%4 else 0)
     # The near edge is a hedge with tree trunks behind, leaving the
     # long view of the clock unobstructed from the T7 classroom side.
     for s in (-1,1):
