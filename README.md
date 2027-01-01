@@ -22,6 +22,20 @@ Use this campus model to plan where to look for reflections and where to check f
 
 Open the view menu at the bottom of the map. Try **Flowering trees opposite the LRC**, **V16 and the Arts Hill path**, then **Crossing from the clock lawn**. Compare the open lawn with the low flower beds and the taller trees beside the glass rail. **Clipped shrubs between V25 and T29** shows the garden above the activity centre. [Planting references and limits](campus/EXTERIOR_REFERENCES.md#read-the-planting) explain how the photos guided the model.
 
+[Look across the island from the Gallery](https://starright00631-dev.github.io/bnbu-bird-safe-campus/#view=islandpalms) to see the palm fronds and the bend in the timber bridge. [Open the flower bed at Alumni Hub](https://starright00631-dev.github.io/bnbu-bird-safe-campus/#view=orangebed) to inspect folded leaves and the taller orange blooms.
+
+| [Island palms](https://starright00631-dev.github.io/bnbu-bird-safe-campus/#view=islandpalms) | [Alumni Hub planting](https://starright00631-dev.github.io/bnbu-bird-safe-campus/#view=orangebed) |
+| --- | --- |
+| ![Curved Gallery bridge and open island landing](docs/island-palms.jpg) | ![Orange blooms in front of Alumni Hub](docs/alumni-flowers.jpg) |
+
+## Walk to a classroom
+
+Open [T7-404](https://starright00631-dev.github.io/bnbu-bird-safe-campus/#view=door404) or [T7-403](https://starright00631-dev.github.io/bnbu-bird-safe-campus/#view=door403) in walking mode. You can also search either room number. Follow the orange wall, then turn along the upper gallery toward T8.
+
+![T7-404 entrance with a narrow vision panel, room sign and fire cabinet](docs/t7-classroom.jpg)
+
+The room numbers and door design follow [BNBU’s Teaching Buildings gallery](https://www.bnbu.edu.cn/en/info/1058/11128.htm) and [classroom list](https://ar.bnbu.edu.cn/Classroom%20Lab%20Seating%20Capacity%20Furniture%20and%20IT%20Equipment_20250901.pdf#page=4). Door locations and spacing are approximate. The model stops at the classroom threshold. [See what the photos establish](campus/EXTERIOR_REFERENCES.md#walk-to-a-classroom).
+
 ## Explore the campus offline
 
 Extract [BNBU.zip](https://github.com/starright00631-dev/bnbu-bird-safe-campus/releases/latest/download/BNBU.zip) and open `BNBU/index.html`. For a local build open `dist/BNBU/index.html`. Search for a building, compare a saved view with a photo, or walk the campus. See the [exterior model guide](campus/EXTERIOR_REFERENCES.md) for build commands, sources and what still needs measuring.

@@ -65,6 +65,8 @@ SOURCES = {
                  "Gallery, lanterns, water edge and north elevation."],
     "activities": ["BNBU Student Affairs Office · Staff and Student Activities Centres","https://sao.bnbu.edu.cn/campus/guidelines/center/introduction.htm",None,
                    "Activity spaces at T4-203 and T29-106. The Student Affairs Office lists T4-101."],
+    "classrooms": ["BNBU · Classroom list, September 2025","https://ar.bnbu.edu.cn/Classroom%20Lab%20Seating%20Capacity%20Furniture%20and%20IT%20Equipment_20250901.pdf#page=4","2025-09-01",
+                   "Rows 97 and 98 list T7-403 and T7-404 as regular classrooms. The list gives no door coordinates."],
     "teachingPhotos": ["BNBU · Teaching buildings", "https://www.bnbu.edu.cn/en/info/1058/11128.htm", None,
                        "Alternating horizontal and vertical bays, sunscreens, lecture terrace and open galleries."],
     "commonsGate": ["Wikimedia Commons · Main entrance, 2025", "https://commons.wikimedia.org/wiki/File:20250916_Beishi_Xianggang_Jinhui_Daxue.jpg",
@@ -177,7 +179,8 @@ def site_data():
                 models=[(p,1.418,25.918,6,r) for p,b,t,n,r in models]
                 note='Six rows along Excellence Road, two recessed stair towers, a shaded porch, glazed landings and the connection to T7. The historic CEFC sign follows the department photo. Roof equipment and door positions are estimates.'
             if key=='T7':
-                note="The north elevation follows the teaching gallery photo. Two groups of sloping screens, staggered window headers, orange corridors and a stair beside the lecture hall are visible. Door locations, paths and vent details are estimates."
+                refs.insert(1,'classrooms')
+                note="Look for two banks of sloping screens and the stairs to the orange gallery. The yellow doors, narrow glass and blue T7-404 and T7-403 signs follow a campus photo. Their placement along this corridor is approximate."
             elif key in ('T5','T6'):
                 note="The lecture halls, tilted screens and open corridors follow the mapped wings and the adjoining court. Slat and door spacing are inferred from T7."
             if key=="T4":

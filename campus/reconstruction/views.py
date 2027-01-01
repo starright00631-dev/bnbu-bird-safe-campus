@@ -45,10 +45,13 @@ STATIONS = {
     'teaching': ('Business & Management · T1','厚德楼北侧连廊','T1',[151.54,-137.349,6.82,125.397,-119.955,10.71,56]),
     'classrooms': ('T1, T2 and T3','厚德楼 · 人文楼 · 格物楼','T2',[105.917,15.505,17.72,72.949,-48.504,15.194,56.15]),
     'green': ('Academic green','教学区草坪','T6',[24,-69,64,130,2,6,48]),
+    'door404': ('T7-404 classroom door','T7-404 教室门','T7',[94.901,40.74,13.88045,94.574,38.313,13.51,69]),
+    'door403': ('T7-403 classroom door','T7-403 教室门','T7',[88.843,39.301,13.88045,88.686,36.777,13.51,67]),
     'lecture': ('Lecture courts','教学楼天井','T7',[103.441,102.24,15.911,120.781,31.81,2.703,46.427]),
     'bridge': ('View from the arched bridge','拱桥上望向图书馆','LRC',[301.821,-112.297,3.789,226.946,-107.974,4.719,40.44]),
     'flowerwalk': ('Flowering trees opposite the LRC','湖心岛花径远望图书馆','LRC',[289.03,-44.86,2.247,184,-86.73,12.243,29.4]),
-    'walkway': ('Island boardwalk','湖心岛栈道','T4',[306.47,-113.89,4.28,259,-25,7.79,42]),
+    'islandpalms': ('Island palms from the Gallery','从艺廊远望湖心岛棕榈','CC',[321.11,-130.211,8.25,283.61,-53.23,4.737,33.65]),
+    'walkway': ('Island boardwalk','湖心岛栈道','T4',[311.537,-118.336,3.39,289.45,-88.55,3.16,62]),
     't4': ('T4 from the island','岛上望向 T4','T4',[280.3,-88.39,2.34,255.16,-19,9.3,55.8]),
     'shops': ('Lakeside shops','湖畔商铺','QUAY',[200.972,-135.775,2.57,228.34,-147.136,4.21,38]),
     'waterside': ('The café and the lake dates','浮屿与湖畔纪念装置','QUAY',[272.59,-95.342,3.61,241.901,-142.576,7.166,20.93]),
@@ -94,6 +97,7 @@ STATIONS = {
     'playground': ('Playground','儿童乐园','',[-225.11,643.03,1.747,-210.31,654.971,1.826,43]),
     'ring': ('Phase II residences','二期宿舍区','',[-116,677,177,-349,869,9,47]),
     'court': ('Residence court','二期书院庭院','P2_CIRCULAR_COMMONS',[-301.527,827.002,20.967,-360.995,872.704,11.486,42.836]),
+    'orangebed': ('Orange flowers at Alumni Hub','鹦鸣馆前的橙色花丛','P2_CIRCULAR_COMMONS',[-352.48,839.515,2.011,-396,937,6.8,41.02]),
     'hub': ('Alumni Hub','鹦鸣馆','P2_CIRCULAR_COMMONS',[-371,837,4,-343,859,4.1,42]),
     'pond': ('Pond and institute','湖畔高等研究院','IAS',[-359,1158,14,-291,1061,6,35]),
     'north': ('North campus','北区教学组团','N3',[-98,1083,158,-337,1372,10,45]),
@@ -105,6 +109,15 @@ STATIONS = {
 def cameras(w):
     for label,(en,cn,site,view) in STATIONS.items():
         w.cameras[label]=dict(en=en,cn=cn,site=site,view=view)
+    # Narrow frames need an oblique look along the corridor to keep the
+    # room number in view. Use real walk starts on the same upper floor.
+    for key,portrait in {
+        'lake':[224.2,-138.62,3.31,177.58,-68.71,5.47,75.7],
+        'overview':[57,442,1700,-90,661,6,75],
+        'door404':[93.48,40.676,13.88045,95.263,38.78,13.47,81],
+        'door403':[87.303,39.172,13.88045,89.086,37.276,13.47,81],
+    }.items():
+        w.cameras[key]['portrait']=portrait
     tree_index=cKDTree(np.asarray([t[:2] for t in w.trees]))
     no_step=shapely.union_all([w.base.buffer(2.28,quad_segs=2),w.villas.buffer(.58),w.lakes.buffer(.81)])
     shapely.prepare(no_step)

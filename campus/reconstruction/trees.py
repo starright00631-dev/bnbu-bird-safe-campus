@@ -8,10 +8,13 @@ from shapely.geometry import LineString, Polygon, Point, box
 from scipy.spatial import ConvexHull
 from .model import TAU, shift, sin, cos, shade, path_points, parts
 from .catalogue import BASE, WAYS, shape
-from . import botany, canopy
+from . import botany, canopy, palms
 
 def specimen(form):
     """Reusable templates. Trunk and crown axes are Z-up in the glTF parent."""
+    if form.startswith('canna_'):
+        from .flowering import template
+        return template(form)
     if form.startswith(('tree_','grove_')):return canopy.template(form)
     if form in ('stem','prickles','twig','floret','daisy','petals','flush','palmate','bilobed','grass','tuft','sward','hedge','herb'):
         return botany.template(form)
@@ -87,29 +90,8 @@ def specimen(form):
             ball((d*cos(a),d*sin(a),z),(r,r,r*1.16),12,.24)
     elif form in ('bush','rock','cluster'):
         ball((0,0,0),(.51,.53,.51),23 if form=='bush' else 17,.195)
-    elif form in ('palm','pinne'):
-        for j in range(19):
-            a=j*2.3999632
-            tip=(j+.5)/19
-            length=.384+.131*tip
-            def spine(t):
-                xy=length*t*(.58+.5*tip)
-                return np.array([cos(a)*xy,sin(a)*xy,.024+t*(.54-.41*tip)-t*t*(.16+.42*tip)])
-            across=np.array([-sin(a),cos(a),0])
-            for k in range(10):
-                t=k/10
-                q,s=spine(t),spine(t+.1)
-                dx=across*(.005+.033*sin(t*math.pi))
-                if form=='palm':
-                    quad(q-dx,q+dx,s+dx*.89,s-dx*.89)
-                else:
-                    for side in (-1,1):
-                        for m in range(2):
-                            f=t+.043*m
-                            b=spine(f)
-                            end=b+across*(.026+.071*sin(math.pi*f))*side+(s-q)*.86
-                            end[2]-=.028+.035*t
-                            tri(b,spine(f+.041),end)
+    elif form in ('palm','pinne','palm_skirt'):
+        return palms.crown()[form]
     elif form=='lily':
         # Broad lance-shaped leaves above a compact basal rosette.
         for j in range(13):
@@ -159,12 +141,7 @@ def tree(w,p,h,base=.02,style='broad',group=None,*,rng=None,max_radius=None):
         high=z-foliage*.432
         w.item('stem',p,base+(high-.132)*.5,trunk*2.19,trunk*2.04,high+.132,bark,a,'bark')
     if palm:
-        w.pole(p,base-.22,base+z,trunk,bark,'bark')
-        w.pole(p,base+z-.83,base+z+.074,trunk*1.32,'7e844c','bark')
-        for j in range(1,round(z/.38)):
-            w.pole(p,base+j*.38,base+j*.38+.031,trunk*1.15,'685944','bark',1)
-        for form,lod in [('palm',0),('pinne',2)]:
-            w.item(form,p,base+z,width,depth,foliage,green,a,'palm',lod)
+        palms.palm(w,p,h,base,a,width,depth,bark,green)
     else:
         # Match the lighter street crowns visible from the clock and
         # the quieter blue-green woodland behind V16.
@@ -239,7 +216,11 @@ def garden(w):
             for n in range(j-1,j+2):
                 if any(math.dist(q,r)<nearest+rad for r,rad in main_seen.get((m,n),())):return False
         main_seen[i,j].append((q,nearest))
-        tree(w,q,h,base=max(-.018,float(ground_height(w,x,y))),style=style)
+        base=max(-.018,float(ground_height(w,x,y)))
+        if shapely.contains_xy(w.islands,x,y):
+            from .island import grass_z
+            base=grass_z(q)
+        tree(w,q,h,base=base,style=style)
         return True
     # Keep the approach and deep planting bed in front of T1 clear of trunks.
     feature=Polygon([shift((73.73,-148.23),.0994,x,y)
@@ -318,6 +299,11 @@ def garden(w):
         shrub(w,pos,rng.uniform(.33,.77),.1,'809649','tuft')
     w.use('Borders')
     for p,a,l,d,base,color,flowers in w.beds:
+        if flowers=='canna':
+            from .flowering import canna_bed
+            canna_bed(w,p,a,l,d,base)
+            w.use('Borders')
+            continue
         for i in range(max(2,round(l/.64))):
             q=shift(p,a,-l/2+.394+(i+.47)*(l-.77)/max(2,round(l/.64)),rng.uniform(-.31,.31)*d)
             shrub(w,q,rng.uniform(.22,.43),base,color,width=.73)

@@ -173,7 +173,7 @@ class Exchange:
         else:key=None
         rough,metal={
             'water':(.089,.31),'glass':(.131,.46),'metal':(.34,.38),'bronze':(.31,.58),
-            'solar':(.19,.41),'balustrade':(.18,.18),'screen':(.55,.11)
+            'solar':(.19,.41),'balustrade':(.18,.18),'vision':(.09,.035),'screen':(.55,.11)
         }.get(kind,(.86,0))
         pbr=dict(roughnessFactor=rough,metallicFactor=metal)
         if key:pbr['baseColorTexture']=dict(index=self.image(key))
@@ -181,9 +181,9 @@ class Exchange:
                   doubleSided=kind in ('leaves','sprays','palm','foliage','fabric','forest','water','balustrade'))
         if kind in PLANTS or kind=='lettering':
             spec.update(alphaMode='MASK',alphaCutoff=.23 if kind in PLANTS else .35)
-        if kind=='balustrade':
+        if kind in ('balustrade','vision'):
             spec.update(alphaMode='BLEND')
-            pbr['baseColorFactor']=[1,1,1,.48]
+            pbr['baseColorFactor']=[1,1,1,.22 if kind=='vision' else .48]
         if kind=='lamp':spec['emissiveFactor']=[.925,.642,.281]
         self.mats[kind]=self.add('materials',spec)
         return self.mats[kind]

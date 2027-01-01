@@ -84,8 +84,11 @@ def bed(w,p,a,l,d,b=.11,high=.39,color='69883c',flowers=False):
     w.exclusion.append(Polygon(coords))
     w.box(p,b+high/2,l,d,high,'b9b5a8',a,'stone')
     w.box(p,b+high+.034,l+.12,d+.12,.071,'e6dfd0',a,'stone')
-    w.box(p,b+high+.19,l-.23,d-.23,.32,color,a,'turf')
-    w.beds.append((p,a,l,d,b+high+.18,color,flowers))
+    # The cap is the planting surface. Embedding the roots 17 cm lower
+    # buried most of the smaller clumps and the lower half of each flower.
+    soil=b+high+.35
+    w.box(p,soil-.16,l-.23,d-.23,.32,color,a,'turf')
+    w.beds.append((p,a,l,d,soil,color,flowers))
 
 def academy(w):
     from .green import roof,top,precinct
@@ -140,11 +143,11 @@ def lakeside(w):
     apron=quay(w)
     with raised(w,BANK):
         paving(w,apron)
-    for p,a,l,d in [((296.62,-98.75),-.75,7.7,10.9),((298.62,-43.09),.19,9.16,7.18)]:
-        w.box(p,.37,l,d,.46,'a56f50',a,'timber')
-        for j in range(round(l/.23)):
-            w.box(shift(p,a,j*.23-l*.5),.601,.014,d,.011,'634e44',a,'timber',1)
-        w.exclusion.append(Point(p).buffer(d/2))
+    p,a,l,d=(298.62,-43.09),.19,9.16,7.18
+    w.box(p,.37,l,d,.46,'a56f50',a,'timber')
+    for j in range(round(l/.23)):
+        w.box(shift(p,a,j*.23-l*.5),.601,.014,d,.011,'634e44',a,'timber',1)
+    w.exclusion.append(Point(p).buffer(d/2))
     from .promenade import promenade
     promenade(w)
     east=(326.935,-133.992)
@@ -183,7 +186,7 @@ def lakeside(w):
             stairs(w,start,end,.715,BANK+.133,4.54,False,'ad7b61')
         else:
             stairs(w,end,start,.15,.72,4.54,False,'ae7757')
-    for p,a in [((297,-93),1.12),((302,-46),.52),((331,-37),1.11)]:
+    for p,a in [((302,-46),.52),((331,-37),1.11)]:
         bench(w,p,a,.18,False)
     # North-west pond path under the institute and upper residence forecourts.
     w.use('Pond_path')

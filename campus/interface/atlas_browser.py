@@ -447,10 +447,44 @@ def study(page, phone=False):
     assert max(abs(a-b) for a,b in zip(before["view"], after["view"])) < .001
 
 
+def classrooms(page, phone=False):
+    """Search and the T7 card must agree on the upper gallery landing."""
+    cameras = json.loads((GENERATED / "campus.json").read_bytes())["cameras"]
+    for number in ("404", "403"):
+        key = "door" + number
+        frames = page.evaluate(STATUS)["frames"]
+        if number == "404":
+            page.click("#query")
+            page.fill("#query", "T7-" + number)
+            page.press("#query", "Enter")
+        else:
+            query(page, "T7", "T7")
+            page.click(f'#details [data-action="approach-{key}"]')
+        page.wait_for_function(
+            "k=>{const s=window.__CAMPUS__.status;return s.station===k && s.walk && !s.flying}",
+            arg=key)
+        s = page.evaluate(STATUS)
+        target = cameras[key]["portrait" if phone else "view"]
+        assert all(abs(a-b) < .02 for a,b in zip(s["view"][:3], target[:3])), s["view"]
+        assert s["study"] is None and s["visits"] == 0
+        page.wait_for_function("prev=>window.__CAMPUS__.status.frames>prev", arg=frames)
+        mode = "phone" if phone else "desktop"
+        page.screenshot(path=QA / f"{mode}-{key}.png")
+        page.click("#brand")
+    # The link is local to the document and never starts the window experiment.
+    page.evaluate("location.hash='view=door404'")
+    page.wait_for_function(STATUS + ".station==='door404'")
+    assert page.evaluate(STATUS)["walk"]
+    page.evaluate("location.hash=''")
+    page.wait_for_function(STATUS + ".station==='lake'")
+    assert not page.evaluate(STATUS)["walk"]
+
+
 def desktop(browser):
     page, errors = open_page(browser, 1232, 768)
     start = page.evaluate(STATUS)
     page.screenshot(path=QA / "desktop.png")
+    classrooms(page)
     study(page)
     compare(page)
     inspection(page)
@@ -522,6 +556,7 @@ def phone(browser):
     start = page.evaluate(STATUS)
     assert start["lang"] == "zh" and start["quality"] == "balanced"
     page.screenshot(path=QA / "phone.png")
+    classrooms(page, phone=True)
     study(page, phone=True)
     compare(page, phone=True)
     inspection(page,phone=True)

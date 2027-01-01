@@ -119,7 +119,7 @@ class CampusTest(unittest.TestCase):
             self.assertEqual(len(nodes), weight[0])
             self.assertGreater(len(nodes), 40)
             self.assertTrue(all(p < i and weight[p] > weight[i] for i, p in enumerate(parent) if i))
-            for layer in ('leaf', 'wood', 'tips'):
+            for layer in ('leaf', 'wood', 'tips', 'flush'):
                 key = f'tree_{layer}_{profile}'
                 self.assertIn(key, forms)
                 p = template(key)
@@ -164,8 +164,104 @@ class CampusTest(unittest.TestCase):
             if not name.startswith(('grove_leaf_','tree_leaf_')):continue
             self.assertEqual(counts[name],counts[name.replace('_leaf_', '_tips_')])
             self.assertEqual(counts[name],counts[name.replace('_leaf_', '_wood_')])
+            self.assertEqual(counts[name],counts[name.replace('_leaf_', '_flush_')])
             self.assertGreater(len(canopy.template(name)),0)
         self.assertGreater(sum(n for k,n in counts.items() if '_leaf_' in k),4600)
+
+    def test_classroom_pairs(self):
+        from collections import Counter
+        labels=self.data['labels']
+        signs=Counter(r[0] for r in labels if r[7]=='Classroom 教室')
+        self.assertEqual(signs,{'T4':8,'T5':38,'T6':38,'T7':38})
+        # Narrow door lights are separate panes, outside the experimental
+        # window inventory. Every opening has two of them, even when shut.
+        panes=Counter()
+        for node in self.glb['nodes'][1:]:
+            meta=node['extras']
+            if meta['finish']!='vision':continue
+            attr=node['extensions']['EXT_mesh_gpu_instancing']['attributes']
+            dims=self.array(attr['SCALE'])
+            self.assertTrue(((dims[:,0]<.2)&(dims[:,1]<.03)&(dims[:,2]>1.)).all())
+            panes[meta['site']]+=len(dims)
+        self.assertEqual(panes,signs+signs)
+        identified=[r for r in labels if r[0] in signs and r[7].startswith(r[0]+'-')]
+        self.assertEqual(sorted(r[7] for r in identified),['T7-403','T7-404'])
+        for r in identified:
+            cam=self.data['cameras']['door'+r[7][-3:]]
+            self.assertEqual(cam['site'],r[0])
+            self.assertLess(math.dist(cam['view'][:3],r[1:4]),3)
+            self.assertLess(abs(cam['view'][2]-r[3]),.4)
+
+    def test_leaf_shoots(self):
+        from reconstruction.canopy import grow, template
+        forms={n['extras'].get('form','') for n in self.glb['nodes'][1:]}
+        for form in forms:
+            if not form.startswith(('tree_flush_','grove_flush_')):continue
+            nodes,_,weight=grow(form.split('_',2)[-1])
+            tips=nodes[weight==1]
+            # Each twig has two crossing strips and folded four-triangle
+            # leaves. It starts at a terminal node and tapers to its last leaf.
+            count=6 if form.startswith('grove_') else 9
+            batches=template(form).reshape(-1,1+count,12,3)
+            starts=batches[:,0,:2].mean(axis=1)
+            self.assertTrue((np.linalg.norm(starts[:,None]-tips,axis=2).min(axis=1)<1e-7).all())
+            for twig in batches:
+                end=twig[0,[2,4]].mean(axis=0)
+                np.testing.assert_allclose(end,twig[-1,0],atol=1e-8)
+                main=twig[1:,2]-twig[1:,0]
+                folds=np.cross(main,twig[1:,1]-twig[1:,0])
+                self.assertTrue((np.abs((folds*(twig[1:,7]-twig[1:,0])).sum(axis=1))>1e-9).all())
+
+    def test_island_and_hub_planting(self):
+        instances={}
+        for node in self.glb['nodes'][1:]:
+            meta=node['extras']
+            form=meta.get('form','')
+            if not form or meta['site'] not in ('Hub_flowers','Island_bank'):continue
+            attr=node['extensions']['EXT_mesh_gpu_instancing']['attributes']
+            transforms=np.hstack([self.array(attr[k]) for k in ('TRANSLATION','SCALE','ROTATION')])
+            instances[form]=set(map(tuple,transforms))
+        # Frond divisions interleave at the same crown centres.
+        self.assertEqual(len(instances['palm']),5)
+        self.assertEqual(instances['palm'],instances['pinne'])
+        self.assertEqual(instances['palm'],instances['palm_skirt'])
+        self.assertGreater(len(instances['sward']),1000)
+        leaves=flowers=0
+        for i in range(3):
+            stem=instances[f'canna_stem_{i}']
+            self.assertEqual(stem,instances[f'canna_blade_{i}'])
+            self.assertEqual(stem,instances[f'canna_rib_{i}'])
+            tips=instances.get(f'canna_spike_{i}',set())
+            self.assertTrue(tips.issubset(stem))
+            self.assertEqual(tips,instances.get(f'canna_bloom_{i}',set()))
+            self.assertEqual(tips,instances.get(f'canna_lip_{i}',set()))
+            leaves+=len(stem)
+            flowers+=len(tips)
+        self.assertEqual((leaves,flowers),(48,8))
+
+    def test_gallery_arch(self):
+        from reconstruction.catalogue import WAYS
+        start,end=WAYS[1091010408]['xy']
+        ramps=self.data['access']['ramps']
+        run=next(i for i,item in enumerate(ramps) if item[0]==start)
+        points=[start]
+        z=[ramps[run][2]]
+        for a,b,lo,hi,width in ramps[run:]:
+            self.assertEqual(points[-1],a)
+            self.assertAlmostEqual(lo,z[-1])
+            points.append(b)
+            z.append(hi)
+            if b==end:break
+        self.assertEqual(points[-1],end)
+        self.assertAlmostEqual(z[0],z[-1])
+        self.assertGreater(max(z)-z[0],1.)
+        # The plan curve and the rise are independent. A straight span
+        # with an arch in elevation would fail the following check.
+        axis=np.subtract(end,start)
+        offset=np.subtract(points,start)@[-axis[1],axis[0]]/np.linalg.norm(axis)
+        self.assertGreater(offset.max(),1.)
+        self.assertLess(offset.max(),width/2)
+        np.testing.assert_allclose(offset,offset[::-1],atol=1e-6)
 
     def test_clock_plant_clearance(self):
         from reconstruction.bo_ya_access import crossing, BASE, HIGH

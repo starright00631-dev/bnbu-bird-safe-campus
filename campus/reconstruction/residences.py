@@ -134,6 +134,13 @@ def courtyard(w):
     aisle=shapely.union_all([stone,paving,n])
     w.exclusion.extend([stone,paving,n])
     w.paving=shapely.union_all([w.paving,aisle])
+    # Low, patchy turf between the spokes. Keep both the inset paths and
+    # the walk around the Hub clear, even at the curving joints.
+    from .groundcover import sward
+    lawn=q.buffer(42.4).difference(aisle.union(perimeter).buffer(.29))
+    lawn=lawn.difference(w.paving).difference(w.base).difference(w.roads)
+    lawn=lawn.difference(Point(-353.45,842.84).buffer(3.5))
+    sward(w,lawn,.063,2216,density=1.48)
     # The inner lawn stays open. A few individual trees have timber supports.
     order=[(-367,894),(-356,891),(-369,881),(-394,877),(-389,864),
            (-385,846),(-397,888),(-391,896),(-380,889),(-364,861),

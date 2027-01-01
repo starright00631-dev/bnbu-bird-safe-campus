@@ -17,11 +17,11 @@ import {tangent} from './lens.js'
 const approaches={
  V26:['xinmeng','goethe'],T29:['zhuole','raised'],T29_SSAC_PODIUM:['zhuole','xinmeng'],
  V25:['redspan','redwalk','chime'],QUAY:['seven','round','gardensteps'],V16:['shelf','portico','woodland'],
- V18:['v18street','eastpath'],V22:['v22street'],V28:['shakespeare'],
+ CC:['islandpalms'],P2_CIRCULAR_COMMONS:['orangebed'],T7:['door404','door403'],V18:['v18street','eastpath'],V22:['v22street'],V28:['shakespeare'],
  HALL:['hallplaza','round'],LRC:['terraces','librarystair','lowdeck','covered'],T5:['watercourt','colonnade','upper'],T4:['society','upper']
 }
 const shopApproach={11155323617:'xinmeng',11146188481:'zhuole',11141455262:'seven',11160357959:'cafedoor'}
-const onFoot=new Set(['redspan','round','xinmeng','goethe','zhuole','seven','cafedoor','chime','gardensteps','portico','eastpath','v22street','shakespeare','terraces','librarystair','covered','colonnade','upper','society'])
+const onFoot=new Set(['door404','door403','redspan','round','xinmeng','goethe','zhuole','seven','cafedoor','chime','gardensteps','portico','eastpath','v22street','shakespeare','terraces','librarystair','covered','colonnade','upper','society'])
 const startTime=performance.now()
 const canvas=$('world')
 const compact=()=>matchMedia('(max-width:760px)').matches
@@ -185,11 +185,7 @@ async function boot(){
  function preset(key,{animate=true}={}){
    if(!clear())return
    state.station=key
-   const portrait=engine.camera.aspect<.84
-   const alternate=portrait && ({
-    lake:[224.2,-138.62,3.31,177.58,-68.71,5.47,75.7],
-    overview:[57,442,1700,-90,661,6,75]
-   })[key]
+   const alternate=engine.camera.aspect<.84 && data.cameras[key].portrait
    nav.jump(alternate||data.cameras[key].view,{animate,exact:!!alternate})
    refresh()
    focus()
@@ -292,7 +288,7 @@ async function boot(){
  }
  function open(type,id){
    if(type==='site')showSite(id)
-   if(type==='camera')preset(id)
+   if(type==='camera')visitView(id)
    if(type==='place')showPlace(id)
    if(type==='visit'&&clear())book.show(id)
  }
@@ -435,10 +431,17 @@ async function boot(){
     else if(b.dataset.camera)preset(b.dataset.camera)
     else clear()
  }
+ // A published viewpoint uses the same floor and mode as its building
+ // card. Only named cameras can be opened, never a lab trial or a visit.
+ function visitView(key,animate=true){
+    if(onFoot.has(key))approach(key)
+    else preset(key,{animate})
+ }
  function approach(key){
     const cam=data.cameras[key]
     if(!cam||!clear())return
-    if(!nav.jump(cam.view,{walk:onFoot.has(key)})){toast(t('No clear approach nearby.','附近未找到可通行位置。'));return}
+    const view=engine.camera.aspect<.84 && cam.portrait || cam.view
+    if(!nav.jump(view,{walk:onFoot.has(key)})){toast(t('No clear approach nearby.','附近未找到可通行位置。'));return}
     state.station=key
     refresh()
     focus()
@@ -524,7 +527,14 @@ async function boot(){
  canvas.addEventListener('webglcontextrestored',()=>engine.resize())
  language()
  book.sync()
- preset('lake',{animate:false})
+ function linkedView(){
+    const key=new URLSearchParams(location.hash.slice(1)).get('view')
+    return cams.includes(key)?key:'lake'
+ }
+ visitView(linkedView(),false)
+ window.addEventListener('hashchange',()=>{
+    if(!study.active&&!compare.active&&!book.editing)visitView(linkedView(),false)
+ })
  // Read-only diagnostics for release checks. Do not expose visit contents.
  window.__CAMPUS__={
     get status(){return {

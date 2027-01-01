@@ -214,8 +214,9 @@ def bridges(w):
         if not (-130<center.x<405 and -140<center.y<150):continue
         lake=center.x>235
         if not lake:continue
+        if i==1091010409:continue  # Built with the two island platforms.
         if i==1091010408:
-            arch(w,line,4.25)
+            arch(w,line)
             continue
         if i in (1255487972,1091010419):
             coords=list(line.coords)
@@ -226,8 +227,9 @@ def bridges(w):
         width=4.2 if lake else 3.7
         if i==1091010419:
             width=4.21
-            w.island_walk=line.buffer(width/2,quad_segs=5)
-        if i==1091010409:width=4.25
+            from .gallery_landing import landing
+            line,platforms=landing(w,line)
+            w.island_walk=line.buffer(width/2,quad_segs=5).union(platforms)
         w.use("Lake_walk")
         w.exclusion.append(line.buffer(width/2))
         w.access.setdefault('decks',[]).append([outline(line.buffer(width*.54)),top])
@@ -267,6 +269,7 @@ def bridges(w):
                 w.pole(shift(p,a,0,s*width*.32),-.15,top-.3,.125 if lake else .225,'b5b1a5')
         if lake:
             for p in (line.coords[0],line.coords[-1]):
+                if i==1091010419 and p==line.coords[-1]:continue
                 if w.lakes.distance(Point(p))<.25 and w.lakes.boundary.distance(Point(p))>1:continue
                 landing=Point(p).buffer(3.5,quad_segs=4).difference(arrivals)
                 w.slab(landing,.16,top-.01,'b88765','timber')
@@ -297,18 +300,18 @@ def bridges(w):
     # Glass shelter at the west turn, with a slatted sun screen and two
     # backed benches. The island photo leaves the view of T4 open.
     from .grounds import bench
-    for p,a in [((250.01,-79.65),-1.257),((296.63,-91.67),-.69)]:
-        w.exclusion.append(Point(p).buffer(3.8))
-        w.box(p,.371,6.53,3.94,.676,'ac7662',a,'timber')
-        w.access['decks'].append([outline(Polygon([shift(p,a,x,y) for x,y in
-                                    [(-3.26,-1.97),(3.26,-1.97),(3.26,1.97),(-3.26,1.97)]])),.71])
-        for s in (-1,1):
-            q=shift(p,a,2.47*s,.73)
-            w.box(q,2.43,.28,.41,3.39,'969c9c',a,'metal')
-            w.box(shift(q,a,0,-1.24),4.036,.28,3.69,.21,'646c71',a,'metal')
-            w.bar((*shift(q,a,0,-.01),3.78),(*shift(q,a,0,-1.61),4.02),.181,.196,'848c89','metal')
-            bench(w,shift(p,a,s*1.2,.396),a,.711)
-        w.box(shift(p,a,0,-.48),4.22,6.07,3.75,.084,'8daba8',a,'balustrade')
-        for j in range(-14,15):w.box(shift(p,a,.209*j,-.48),4.29,.043,3.75,.097,'707773',a,'metal')
-        for v in (-2.34,1.34,-.49):w.box(shift(p,a,0,v),4.129,6.06,.083,.121,'555e5b',a,'metal')
+    p,a=(250.01,-79.65),-1.257
+    w.exclusion.append(Point(p).buffer(3.8))
+    w.box(p,.371,6.53,3.94,.676,'ac7662',a,'timber')
+    w.access['decks'].append([outline(Polygon([shift(p,a,x,y) for x,y in
+                                [(-3.26,-1.97),(3.26,-1.97),(3.26,1.97),(-3.26,1.97)]])),.71])
+    for s in (-1,1):
+        q=shift(p,a,2.47*s,.73)
+        w.box(q,2.43,.28,.41,3.39,'969c9c',a,'metal')
+        w.box(shift(q,a,0,-1.24),4.036,.28,3.69,.21,'646c71',a,'metal')
+        w.bar((*shift(q,a,0,-.01),3.78),(*shift(q,a,0,-1.61),4.02),.181,.196,'848c89','metal')
+        bench(w,shift(p,a,s*1.2,.396),a,.711)
+    w.box(shift(p,a,0,-.48),4.22,6.07,3.75,.084,'8daba8',a,'balustrade')
+    for j in range(-14,15):w.box(shift(p,a,.209*j,-.48),4.29,.043,3.75,.097,'707773',a,'metal')
+    for v in (-2.34,1.34,-.49):w.box(shift(p,a,0,v),4.129,6.06,.083,.121,'555e5b',a,'metal')
     meadow(w)

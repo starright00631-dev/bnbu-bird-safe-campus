@@ -15,6 +15,7 @@ from reconstruction.architecture import buildings
 from reconstruction.grounds import grounds
 from reconstruction.trees import garden, forest
 from reconstruction.groundcover import crossing
+from reconstruction.island import bank
 from reconstruction.fixtures import fixtures
 from reconstruction.views import cameras
 
@@ -51,6 +52,7 @@ def build(tile):
     w.rng.seed(23067)
     garden(w)
     crossing(w)
+    bank(w)
     w.rng.seed(78213)
     forest(w)
     cameras(w)

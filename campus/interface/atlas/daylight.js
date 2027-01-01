@@ -3,7 +3,7 @@ import * as THREE from 'three'
 // The sky lights a north-facing tiled wall even when sunlight falls on
 // the opposite side. In a gallery or under a bridge, slabs intercept much
 // of that sky. Record the directions that remain visible independently of
-// the moving sun. Store four depth views in one texture, on high quality.
+// the moving sun. Store four depth views in one texture for close-ups and high quality.
 export function daylight(renderer,scene,depth,resolution){
   const directions = [[.86,1.11,.61],[-.71,1.38,.95],[-.98,1.03,-.74],[.68,1.42,-.97]]
     .map(p=>new THREE.Vector3(...p).normalize())
@@ -17,7 +17,7 @@ export function daylight(renderer,scene,depth,resolution){
     skyScale:{value:0},skyStep:{value:1/size}
   }
   function record(center,radius) {
-    const extent=Math.max(62,Math.min(268,radius*.86))
+    const extent=Math.max(41,Math.min(268,radius*.86))
     cam.left=cam.bottom=-extent
     cam.right=cam.top=extent
     cam.updateProjectionMatrix()
@@ -71,12 +71,28 @@ float visibleSky(vec3 normal) {
         if(fade<1.) {
             vec2 center=vec2(i%2,i/2)*.5+.25;
             vec2 uv=center+clip.xy*.25;
-            for(int tap=0;tap<4;tap++) {
-                float d=textureLod(skyDepth,uv+offsets[tap]*skyStep,0.).r-.5-clip.z*.5;
-                float range=(.21+skyScale*4.21)/1739.5;
-                valid+=smoothstep(-range*1.49,-.035*range,d);
+            float range=(.21+skyScale*4.21)/1739.5;
+            float receiverDepth=.5+clip.z*.5;
+            if(skyScale<.09 && distance(cameraPosition,vWorld)<22.){
+                // Bilinear depth values leak light through a nearby wall.
+                // Interpolate the occlusion after each depth comparison.
+                vec2 pixels=uv/skyStep;
+                ivec2 pixel=ivec2(floor(pixels));
+                vec2 f=fract(pixels);
+                vec2 a=.5*(1.-f)*(1.-f), b=.5*f*f;
+                vec3 wx=vec3(a.x,1.-a.x-b.x,b.x);
+                vec3 wy=vec3(a.y,1.-a.y-b.y,b.y);
+                for(int x=0;x<3;x++)for(int y=0;y<3;y++){
+                    float d=texelFetch(skyDepth,pixel+ivec2(x-1,y-1),0).r-receiverDepth;
+                    valid+=wx[x]*wy[y]*smoothstep(-range*1.49,-.035*range,d);
+                }
+            }else{
+                for(int tap=0;tap<4;tap++) {
+                    float d=textureLod(skyDepth,uv+offsets[tap]*skyStep,0.).r-receiverDepth;
+                    valid+=smoothstep(-range*1.49,-.035*range,d);
+                }
+                valid*=.25;
             }
-            valid*=.25;
         }
         visible+=facing*mix(valid,.886,fade);
         weight+=facing;

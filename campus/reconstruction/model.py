@@ -231,10 +231,13 @@ class BinaryScene:
         attrs=dict(POSITION=self.attr(p),NORMAL=self.attr(n))
         if colors is not None: attrs['COLOR_0']=self.attr(colors[ok])
         if kind not in self.materials:
-            shiny=kind in ('glass','water','solar')
+            shiny=kind in ('glass','water','solar','vision')
             mat=dict(name=kind,doubleSided=kind in ('leaves','palm','sprays','foliage','fabric','forest'),
                      pbrMetallicRoughness=dict(roughnessFactor=.2 if shiny else .84,
                                                 metallicFactor=.24 if shiny else .0))
+            if kind=='vision':
+                mat.update(alphaMode='BLEND')
+                mat['pbrMetallicRoughness']['baseColorFactor']=[1,1,1,.22]
             self.materials[kind]=self.add('materials',mat)
         return self.add('meshes',dict(primitives=[dict(attributes=attrs,material=self.materials[kind])]))
 

@@ -270,10 +270,12 @@ def fixtures(w):
             w.box(shift(pt,a,i*.238,-.26),z+.61,.304,.051,.26,'357993' if i<0 else '637944',a,'surface',2)
         w.box(pt,z+1.19,1.11,.63,.12,'4a5457',a,'metal',2)
     for line,a,l,d in [((45,16),.78,10.4,1.52),((147.35,-171.87),-.747,7.76,1.377),
-                       ((-353.45,842.84),.16,6.27,1.86),
-
                        ((-336,912),1.03,8.85,1.77),((75.48,-13.2),-.61,6.77,1.67)]:
         bed(w,line,a,l,d,local_grade(w,line)+.113,.31,'669043',True)
+    # Cream-striped upright leaves and orange flower spikes in Campus
+    # View. The position within the Hub forecourt is approximate.
+    hub_bed=(-353.45,842.84)
+    bed(w,hub_bed,.16,6.27,1.86,local_grade(w,hub_bed)+.113,.31,'465723','canna')
     # Avoid lamps on intersections and under existing paths or shelters.
     avoid=shapely.union_all([w.lakes,w.roads,w.base.buffer(1.5),w.courts,w.canopy,w.villas,Point(224,-142).buffer(10.5),
                              *w.exclusion])

@@ -63,12 +63,17 @@ def meadow(w):
             pts.extend(v[k] for k in (0,1,2,0,2,3))
     w.face(pts,'5b782f','meadow')
     w.exclusion.append(Point(x,y).buffer(20))
+    # The dry island is slightly raised above the base mesh. The southern
+    # lawn in the bridge view is olive and thinner than the clipped beds.
+    lawn=w.islands.difference(w.island_walk.buffer(.13))
+    w.slab(lawn,.092,.092,'849247','meadow')
     # Offset two staggered courses of pale split stone. A second, shorter
     # walk from the fieldstone meets the mapped path towards the boardwalk.
     points=[(279.58,-85.89),(279.71,-84.11),(279.21,-82.18),(277.19,-77.44),
             (276.21,-73.96),(275.72,-67.98),(275.48,-62.42),(273.12,-54.35),(272.77,-50.9)]
     branch=LineString([(275.86,-67.53),(273.47,-65.94),(272.48,-65.64)])
     curves=(LineString(points),branch)
+    w.island_stones=shapely.union_all(curves).buffer(.614)
     def route_center(line,s):
         q=line.interpolate(s)
         u,v=line.interpolate(max(0,s-.24)),line.interpolate(s+.24)
@@ -209,50 +214,65 @@ def stone(w,p):
     w.item('box',q,b+.698,.67,.405,.056,'305670',a,'metal',1,.0)
     w.box(q,b+.733,.589,.35,.029,'9bb4bc',a,'stone',1)
 
-def arch(w,line,width):
-    """Bowstring profile with glass rail panels, wood treads and concrete ribs."""
+def arch(w,line):
+    """Bend the bridge towards the lawn as well as arching above the water.
+
+    The map gives two ends. The bow in plan and the crown above the
+    abutments are separate estimates. Measure runs across the chord so
+    every cross-section stays level and the end boards meet the landings.
+    """
+    from .gallery_landing import WIDTH as width, BOW, HEIGHT
     from .grounds import grade
+    from .circulation import add_walls
     a,b=line.coords[0],line.coords[-1]
     length=math.dist(a,b)
     ang=math.atan2(b[1]-a[1],b[0]-a[0])
-    def coord(u,v=0):return shift(a,ang,u,v)
+    def coord(u,v=0):
+        t=u/length
+        return shift(a,ang,u,v+BOW*4*t*(1-t))
     def level(x,y):
         d=max(0.,min(1.,((x-a[0])*cos(ang)+(y-a[1])*sin(ang))/length))
-        return .71+1.374*4*d*(1-d)
+        return HEIGHT+1.374*4*d*(1-d)
     def pt(u,v,h=0):
         p=coord(u,v)
         return (*p,h+level(*p))
-    walk=line.buffer(width/2,cap_style=2)
-    w.exclusion.append(walk)
     w.use('Lake_walk')
     n=24
-    side=width/2-.08
+    side=width/2-.074
+    stations=[i*length/n for i in range(n+1)]
+    centre=LineString([coord(u) for u in stations])
+    w.exclusion.append(centre.buffer(width/2,cap_style=2))
+    for s in (-1,1):
+        # The rails follow the same curve. Block the pane on both sides
+        # even through the shallow overlaps between short ramp segments.
+        rim=LineString([coord(u,s*side) for u in stations])
+        add_walls(w,[(rim.buffer(.044,cap_style=2),HEIGHT,HEIGHT+2.5)])
     for j in range(n):
         l,r=j*length/n,(j+1)*length/n
         w.access.setdefault('ramps',[]).append([coord(l),coord(r),pt(l,0)[2],pt(r,0)[2],width])
         p=Polygon([coord(u,v*width/2) for u,v in ((l,-1),(r,-1),(r,1),(l,1))])
-        grade(w,p,level,.28,'bc8365','timber')
+        grade(w,p,level,.247,'b47259','timber')
         # Narrow seams cross the direction of travel.
         for k in range(7):
             u=l+(k+.5)*(r-l)/7
-            w.box(coord(u),pt(u,0)[2]+.003,.013,width-.03,.016,'75594c',ang,'timber',1)
+            w.box(coord(u),pt(u,0)[2]-.002,.007,width-.03,.012,'784f42',ang,'timber',1)
         for s in (-1,1):
             v=side*s
-            w.bar(pt(l,v,-.245),pt(r,v,-.245),.28,.41,'dae0db','stone')
+            w.bar(pt(l,v,-.172),pt(r,v,-.172),.215,.312,'e2e2db','stone')
             w.bar(pt(l,v,.061),pt(r,v,.061),.134,.09,'586868','metal')
             w.bar(pt(l,v+s*.141,-.187),pt(r,v+s*.141,-.187),.037,.066,'fff0c8','lamp')
-            w.bar(pt(l,v,1.096),pt(r,v,1.096),.081,.082,'979d99','metal')
+            w.bar(pt(l,v,1.096),pt(r,v,1.096),.059,.058,'888d89','metal')
             w.bar(pt(l+.043,v,.559),pt(r-.043,v,.559),.033,.968,'77a2a2','balustrade')
             w.pole(coord(l,v),pt(l,v)[2],pt(l,v)[2]+1.106,.031,'727c7c','metal')
             for k in (.32,.71):
                 w.bar(pt(l,k*v,-.41),pt(r,k*v,-.41),.24,.37,'8e999a','metal')
-    for i in (0,5,19,24):
+    for i in (0,4,8,12,16,20,24):
         u=i*length/n
         z=pt(u,0)[2]
         w.box(coord(u),z-.67,.61,width-.17,.48,'b2b6b3',ang,'stone')
         for s in (-1,1):
-            p=coord(u,s*1.34)
-            w.pole(p,-.31,z-.41,.25,'adafaa','stone')
+            p=coord(u,s*.963)
+            w.pole(p,-.31,z-.41,.196,'adafaa','stone')
             w.pole(p,-.31,.29,.37,'6f7874','stone')
     for s in (-1,1):
         w.pole(coord(length,s*side),.71,1.812,.031,'727c7c','metal')
@@ -333,3 +353,68 @@ def boardwalk_garden(w,axis):
         p=at(s,3.213)
         waterfront_tree(w,p,1.209,h,True,seed)
     w.exclusion.extend([edge,timber])
+
+
+
+def bank(w):
+    """Street-level gallery view across the timber landing towards T4.
+
+    The thin trees grow on the bank. The low curb, slatted decks, pale
+    stepping stones and fieldstone stay clear even on the wider landings.
+    Positions fit the relative spacing and heights in the photographs.
+    """
+    from .groundcover import sward, roots
+    from .trees import tree, waterfront_tree, twig
+    from shapely.geometry import box
+
+    dry=w.islands.difference(w.lakes).difference(w.island_walk.buffer(.25))
+    dry=dry.difference(w.island_stones).difference(w.paving.buffer(.08))
+    dry=dry.difference(w.base).intersection(box(277,-98,335,-53))
+    rng=random.Random(40972)
+    w.use('Island_bank')
+    sward(w,dry.difference(box(260,-88,293,-58)),grass_z,4805,1.82,
+          palette=('747a38','8c9142','8c8c3f','888644','536c2b','99934c'))
+    # A flecked edge above the retaining stones and a band of taller
+    # leaves in front of the upright shrubs. Leave the central turf open.
+    fringe=dry.intersection(w.islands.boundary.buffer(3.37)).difference(w.islands.boundary.buffer(.61))
+    for q in roots(fringe,rng,110,.37):
+        h=rng.uniform(.162,.42)
+        d=rng.uniform(.32,.88)
+        w.item('herb',q,grass_z(q)+.48*h,d,d*.77,h,rng.choice(('737a30','61712e','858235','4f702e')),
+               rng.uniform(0,TAU),'foliage',2)
+
+    for i,(x,y,h) in enumerate(((285.64,-79.62,1.818),(289.82,-81.43,1.763),
+            (292.86,-83.20,1.972),(296.45,-83.99,2.272),
+            (301.22,-84.09,2.647),(306.73,-82.61,2.83))):
+        p=x,y
+        if not dry.covers(Point(p).buffer(.591)):continue
+        z=grass_z(p)
+        # Narrow at the tip, bare at the roots. Ring radius and the
+        # inclination of the shoots follow the same tapered envelope.
+        twig(w,(*p,z-.045),(*p,z+h*.927),.064,'604431')
+        for j in range(26):
+            a=j*2.39996+i
+            u=(j+.5)/26
+            r=(.186+.361*sin(math.pi*u)**.66)*(1.-.594*u)*rng.uniform(.765,1.29)
+            q=shift(p,a,r)
+            bottom=z+h*(.083+.736*u)
+            joint=(*q,bottom+.123*h)
+            twig(w,(*p,bottom),joint,.022,'74573d')
+            tint=rng.choice(('384f27','4a602d','435526','5c6c31','39622e'))
+            w.item('hedge',q,joint[2],.49,.476,h*.36,shade(tint,.885+.32*u),a,'foliage',1)
+        w.item('clipped',p,z+.514*h,.689,.754,h*.804,'3c572c',i,'leaves')
+
+    def open_root(p):
+        return dry.covers(Point(p).buffer(1.05)) and all(math.dist(p,q[:2])>2.83 for q in w.trees)
+    for x,y,h in ((291.35,-75.91,14.63),(288.77,-59.73,16.11),
+                  (279.1,-61.21,9.18),(298.87,-69.69,10.74),(312.77,-62.59,10.137)):
+        p=(x,y)
+        if open_root(p):tree(w,p,h,grass_z(p),'palm','Island_bank',rng=rng)
+    for i,(p,h,pink) in enumerate((((290.9,-57.66),5.536,False),
+                                   ((304.31,-78.18),7.126,False),
+                                   ((307.16,-69.48),5.87,False),
+                                   ((318.82,-66.11),6.56,True),
+                                   ((301.69,-64.36),6.418,False))):
+        if open_root(p):
+            waterfront_tree(w,p,grass_z(p),h,pink,2261+i,
+                            clear=lambda q:dry.contains(Point(q)))

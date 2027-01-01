@@ -92,7 +92,7 @@ void main(){
 export const finishes = [
   'surface','glass','balustrade','stone','brick','frame','roof','solar','metal','screen',
   'meadow','paving','turf','asphalt','timber','water','bronze','lamp','bark','leaves','sprays',
-  'foliage','forest','palm','lattice','mark','fabric','hvac','sandstone','slate','veneer'
+  'foliage','forest','palm','lattice','mark','fabric','hvac','sandstone','slate','veneer','vision'
 ]
 
 export const fragment = common + `
@@ -189,33 +189,34 @@ vec3 lake(vec3 V, float dist){
     vec2 v=vec2(uv.x*1.23,uv.y*4.24);
     float t=clockTime*.029;
     vec2 ripple=vec2(waterNoise(v+t),waterNoise(v*1.03-t+7.1))-.5;
-    vec3 n=normalize(vec3(ripple.x*.044,1.,ripple.y*.066));
+    vec3 n=normalize(vec3(ripple.x*.063,1.,ripple.y*.079));
     vec3 r=reflect(-V,n);
     vec3 reflected=reflectionColor(r);
     if(hasMirror) {
       vec4 pos=mirrorMatrix*vec4(vWorld,1.);
-      vec2 st=pos.xy/pos.w*.5+.5+ripple*vec2(.00261,.00265+evening*.00482)*(.35+smoothstep(20.,64.,dist)*1.9);
+      vec2 st=pos.xy/pos.w*.5+.5+ripple*vec2(.00334,.00481+evening*.00482)*(.35+smoothstep(20.,64.,dist)*1.9);
       if(pos.w>0.&&all(greaterThan(st,vec2(.001)))&&all(lessThan(st,vec2(.999)))){
         reflected=pow(texture2D(mirror,st).rgb,vec3(2.2));
       }
     }
     float view=clamp(dot(n,V),0.,1.);
-    // Ripples scatter the long, grazing reflection of the shoreline.
-    // Within the first few metres of the camera the bottom falls into shade.
-    float fresnel=.045+.998*pow(1.-view,2.26);
+    // The island and LRC pictures show olive scattering underneath the
+    // broken reflection. Approximate a water interface above a cloudy
+    // green volume. The colour is illustrative, separate from the glass lab.
+    float fresnel=.0204+.9796*pow(1.-view,5.);
     float spark=pow(max(dot(r,sun),.0),960.);
-    vec3 deep=mix(vec3(.007,.047,.042),vec3(.016,.11,.078),noise(uv*.068));
-    deep*=mix(.94,1.11,noise(uv*2.41))*(1.-.59*evening)*mix(.53,1.,shadow(n));
-    deep*=mix(.036,1.,smoothstep(4.,23.,dist));
-    vec3 tint=mix(vec3(.952,.924,.89),vec3(.048,.08,.23),smoothstep(.121,.525,view));
-    tint*=mix(vec3(.44,.52,.57),vec3(1.),smoothstep(.03,.49,linearValue(reflected)));
+    float silt=.75*noise(uv*.064)+.25*noise(uv*.215);
+    vec3 deep=mix(vec3(.083,.132,.074),vec3(.176,.193,.073),silt);
+    deep*=mix(.94,1.11,noise(uv*2.41))*(1.-.82*evening)*mix(.56,1.,shadow(n));
+    deep*=mix(.74,1.,smoothstep(4.,23.,dist));
+    vec3 tint=mix(vec3(.96,.94,.87),vec3(.68,.79,.67),smoothstep(.12,.54,view));
     if(uv.x>342. && uv.x<356. && uv.y< -72. && uv.y> -93.){
         float courses=grid(uv*vec2(3.1,4.4),.039);
         deep=vec3(.087,.181,.132)*(.86+.21*noise(uv*3.)-.112*courses);
         tint=vec3(.7,.81,.68);
         fresnel=.14+.7*pow(1.-view,2.13);
     }
-    return mix(deep,reflected*tint,clamp(fresnel+.045,.06,.994))+sunlight*spark*.91;
+    return mix(deep,reflected*tint,clamp(fresnel+.055,.065,.976))+sunlight*spark*.91;
 }
 // The lake wall looks into a continuous double-height room. Project the
 // viewing ray onto the far wall and a ceiling grid in metres so the glow
@@ -276,12 +277,12 @@ void main(){
         vec4 cluster=texture2D(crownMap,vCard);
         if(cluster.a<mix(.29,.13,smoothstep(180.,750.,dist)))discard;
         leafTone=cluster.g;
-        vec2 xy=vCard*2.-1.;
-        // Rounded light response, independent of the normals of the fans.
-        vec3 arc=normalize(vec3(vRadial.x,vRadial.y*.81+.076,vRadial.z)+vec3(.00001));
-        vec3 halfBall=vec3(xy.x*.44,.57*xy.y+.083,sqrt(max(.002,1.-dot(xy,xy))));
-        float scramble=noise(vWorld.xz*2.27+vWorld.y*3.13);
-        n=normalize(arc+V*halfBall.z*.61+vec3(halfBall.x,halfBall.y+(leafTone-.39)*.58,0.)*.6+vec3(scramble*.24-.12));
+        // Light the whole crown around its branching centre. Local variation
+        // follows the leaf folds and the world position, avoiding a bright
+        // flat rim at the edge of every intersecting fan.
+        vec3 arc=normalize(vec3(vRadial.x,vRadial.y*.81+.089,vRadial.z)+vec3(.00001));
+        vec3 scatter=vec3(noise(vWorld.xy*3.1),noise(vWorld.yz*4.61),noise(vWorld.xz*3.24))-.5;
+        n=normalize(arc*.84+V*.28+scatter*.69+vec3(0.,(leafTone-.48)*1.12,0.));
     }
     if(green && finish==20){
         vec4 leaves=texture2D(sprayMap,vCard);
@@ -342,6 +343,11 @@ void main(){
             color+=vec3(.014,.017,.022)*grid(3.*cells,.003);
             float rim=smoothstep(.481,.497,max(abs(vLocal.x),abs(vLocal.y)));
             color=mix(color,vec3(.37,.395,.413)*(.67+.33*shade),rim);
+        } else if(finish==31){
+            // Narrow classroom lights look into real recesses. Let the viewer
+            // see the return walls through them without projecting blinds.
+            color=mix(base*.15,reflected*vec3(.78,.91,.96),.39+.53*f);
+            opacity=.235+.55*f;
         } else if(finish==16){
             color=base*(.36+reflected*1.48+.44*diffuse*shade);
             color+=sunlight*pow(max(0.,dot(R,sun)),100.)*.63;
@@ -462,7 +468,7 @@ void main(){
             float grain=noise(vWorld.xy*12.+vWorld.yz*10.);
             float density=pattern*.61+grain*.19;
             if(canopy) {
-                base*=.19+1.28*leafTone*leafTone+.40*leafTone;
+                base*=.20+1.06*leafTone*leafTone+.32*leafTone;
                 if(finish==22)base*=.77;
             }
             float topShade=clamp(.78+1.31*vRadial.y,.38,1.22);
@@ -559,13 +565,22 @@ void main(){
                 vec3 timber=texture2D(wood,tc*vec2(.19,.34)).rgb;
                 // The island deck uses narrow real board joints. Reduce
                 // the repeated coarse plank texture where they overlap.
-                float deck=step(238.,vWorld.x)*
+                float walk=step(238.,vWorld.x)*
                     step(38.,vWorld.z)*(1.-step(107.,vWorld.z))*(1.-step(1.39,vWorld.y));
+                // The red boards continue up the arch. Restrict the timber
+                // override to its chord so the buildings keep their finish.
+                vec2 bridge=vWorld.xz-vec2(294.97,99.67);
+                vec2 axis=vec2(.6322,.7748);
+                float along=dot(bridge,axis);
+                float across=dot(bridge,vec2(axis.y,-axis.x));
+                float deck=max(walk,step(0.,along)*step(along,33.26)*
+                           step(abs(across-.78),2.68)*step(vWorld.y,2.14));
                 // At a grazing angle the texture's board boundaries would
                 // double the real seams, so keep only a soft grain here.
                 float narrow=deck*step(.84,up);
                 base*=mix(.26+timber*1.58,vec3(.995)+timber*.42,deck);
-                base=mix(base,vColor*(1.31+timber*.134+noise(tc*9.2)*.051),narrow);
+                float grain=texture2D(wood,vec2(across*.14,along*.63)).r;
+                base=mix(base,vColor*(1.115+grain*.31+noise(tc*5.31)*.048),narrow);
             } else if(finish==9||finish==24){
                 if(finish==9){
                     // Subpixel punched metal used to flicker in the white

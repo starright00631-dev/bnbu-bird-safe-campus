@@ -18,6 +18,7 @@ from .court_wings import rect
 from .lecture import FLOORS,ACCENTS
 from .land import outline,rail
 from .lake_wing import awning_light,bands
+from . import teaching_doors as doors
 
 # Starting at the western end of each long elevation, in metres.
 SPLIT={'T4':46.64,'T5':46.04,'T6':44.47,'T7':45.36}
@@ -57,7 +58,7 @@ def recessed(w,p,t):
     solids=[(lower,0,3.104)]
     if clearance>3.11:
         solids.append((p.difference(passage),3.104,clearance))
-    solids.append((p,clearance,t))
+    solids.extend(doors.upper_wall(w,p,clearance,t,FLOORS))
     for g in parts(p.intersection(void)):
         w.slab(g,.078,.142,'cbc5b9','paving')
         w.access.setdefault('decks',[]).append([outline(g),.142])
@@ -210,6 +211,8 @@ def galleries(f,rear=False):
     w=f.w
     accent={'T4':'d1ab29',**ACCENTS}[k]
     depth=4.284 if rear else 2.852
+    pos=f.l-(7.536 if k=='T6' else 7.924)
+    width=5.078
     walk=rect(f,.001,f.l,-.009,depth)
     edge=LineString([f.at(0,depth-.071),f.at(f.l,depth-.071)])
     bridge_key=k if rear else 'T'+str(int(k[1])-1)
@@ -250,28 +253,15 @@ def galleries(f,rear=False):
             if i>=2 or stair:
                 opening=clear if i>=2 or k=='T5' else edge
                 for line in shapely.get_parts(opening):
-                    if line.length>.1:rail(w,line.coords[0],f.a,line.length,low+.243,.962,True)
+                    if line.length>.1:doors.rails(w,line.coords[0],f.a,line.length,low+.243,.962)
                 for part in parts(walk.difference(w.portals['T4'][0]) if k=='T4' and i==2 else walk):
                     w.access.setdefault('high',[]).append([outline(part),low])
             else:
                 for line in shapely.get_parts(edge.difference(w.portals['T4'][0]) if k=='T4' else edge):
                     if line.length>.1:rail(w,line.coords[0],f.a,line.length,low+.243,.958,True)
-        # A single large colored bay is visible beyond the grey glass.
-        # Its position stays the same on successive floors.
         if i>=2 and not rear:
-            pos=f.l-(7.536 if k=='T6' else 7.924)
-            width=6.236
-            f.box(pos,middle,.122,width,h-.182,.108,accent,'stone')
-            f.box(pos-.317,middle,.237,.356,.174,.124,'5f5840','metal',1)
-            for side in (-1,1):
-                x=pos+side*(width*.5+.874)
-                f.box(x,middle,.164,1.54,h-.224,.141,'bfa785','timber')
-                for dx in (-.34,.34):
-                    f.box(x+dx,low+1.29,.282,.646,2.487,.104,'e7d6ac','timber')
-                    f.glass(x+dx,low+1.601,.357,.17,1.22,1,'34434b',.029)
-                    f.box(x+dx*.299,low+1.035,.407,.035,.322,.087,'a9aba7','metal',1)
-                f.box(x,low+2.868,.306,1.491,.44,.052,'5b665e','screen')
-            length=pos-5.325
+            doors.bay(f,pos,width,low,high,accent,ends=(pos-5.075,f.l-.292))
+            length=pos-5.429
         else:
             length=f.l-.839
         for start,end in spans:
@@ -302,6 +292,10 @@ def galleries(f,rear=False):
         u=.72+(f.l-1.416)*j/count
         if stair and left-.61<u<right+.546:
             u=left-.367 if u<(left+right)*.5 else right+.367
+        if not rear:
+            for x in doors.centres(pos,width):
+                if abs(x-u)<1.21:
+                    u=x+(-1.36 if u<x else 1.36)
         if k=='T4' and w.portals[k][0].distance(shapely.Point(f.at(u,depth*.498)))<.342:
             f.box(u,15.71,depth*.485,.388,12.064,.443,POST,'frame')
         else:

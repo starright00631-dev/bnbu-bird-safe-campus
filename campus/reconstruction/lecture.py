@@ -13,10 +13,11 @@ from .facade import Elevation,WHITE,TRIM,METAL
 from .land import rail,outline
 from .landmarks import stairs
 from .lake_wing import awning_light
+from . import teaching_doors as doors
 
 WINGS=('T5','T6','T7')
 FLOORS=(.13,3.39,6.635,10.054,13.584,17.114,20.644)
-ACCENTS={'T5':'cd663a','T6':'d3ad19','T7':'ca552e','T8':'e3bc1d'}
+ACCENTS={'T5':'cd663a','T6':'d3ad19','T7':'db602c','T8':'e3bc1d'}
 GLAZE='456576'
 CASE='514e4f'
 CHROME='b5b5b1'
@@ -246,7 +247,18 @@ def classroom(f):
     accent=ACCENTS[f.w.key]
     count=max(2,round((l-2.668)/15.817))
     step=(l-2.668)/count
-    f.band(10.64,.027,21.184,.119,'e6e1d1','stone')
+    # Leave real openings behind the two photographed T7 leaves.
+    if f.w.key=='T7':
+        start=0
+        low,high=FLOORS[2:4]
+        f.band((low+.048)*.5,.027,low-.048,.119,'e6e1d1','stone')
+        f.band((21.232+high)*.5,.027,21.232-high,.119,'e6e1d1','stone')
+        for centre in (*doors.centres(*doors.PHOTO_BAY),l+doors.JAMB):
+            end=centre-doors.JAMB
+            f.box((start+end)*.5,(low+high)*.5,.027,end-start,high-low,.119,'e6e1d1','stone')
+            start=centre+doors.JAMB
+    else:
+        f.band(10.64,.027,21.184,.119,'e6e1d1','stone')
     # Take the railing out where the stair returns to the gallery or a
     # cross-building deck meets it. Both surfaces remain walkable.
     wing=next(r[0] for r in f.w.sites[f.w.key][0] if r[-1]=='overhang_wing')
@@ -270,29 +282,19 @@ def classroom(f):
             if k<=3:
                 f.w.access.setdefault('high',[]).append([outline(walk),floor])
                 for line in (clear.geoms if clear.geom_type=='MultiLineString' else [clear]):
-                    if line.length>.118:rail(f.w,line.coords[0],f.a,line.length,floor+.144,1.035,True)
+                    if line.length>.118:doors.rails(f.w,line.coords[0],f.a,line.length,floor+.144,1.035)
             else:
-                rail(f.w,f.at(0,2.863),f.a,l,floor+.144,1.035,True)
+                doors.rails(f.w,f.at(0,2.863),f.a,l,floor+.144,1.035)
             f.box(1.945,z,.133,1.689,h,.086,'af3941','stone')
             f.box(2.91,z,.2,.137,h,.223,'bdc0bb','metal')
             for j in range(count):
-                x=2.668+(j+.5)*step
-                width=step*(.531 if j%2==0 else .365)
-                dx=step*(.123 if j%2==0 else -.077)
-                f.box(x+dx,z,.119,width,h,.138,accent,'stone')
-                f.box(x+dx+width*.223,z-.191,.195,.727,1.39,.091,'e4e2df','metal')
-                f.box(x+dx+width*.223,z+.367,.255,.39,.14,.031,'ba5c51','metal',1)
-                f.box(x+dx+width*.221,z+1.06,.289,.282,.177,.164,'e5e2dd','lamp',2)
-                for d in (-1,1):
-                    u=x+dx+d*(width/2+1.024)
-                    if u>l-.834 or u<.927:continue
-                    f.box(u,floor+1.312,.203,1.563,2.624,.238,'978974','frame')
-                    for side in (-1,1):
-                        x0=u+.35*side
-                        f.box(x0,floor+1.272,.341,.674,2.531,.104,'e7d4a4','timber')
-                        f.glass(x0,floor+1.681,.419,.132,1.147,1,'26394b',.021)
-                        f.box(u+.094*side,floor+1.071,.465,.028,.284,.059,'b7b8ae','metal',1)
-                    f.box(u,floor+2.821,.382,.545,.199,.082,'446479','metal',1)
+                mid=2.668+(j+.5)*step
+                width=step*(.425 if j%2==0 else .354)
+                # The short outer corner visible from the stair previously
+                # buried the left door in the angled lecture hall.
+                central=f.w.key=='T7' and j==1
+                if central:mid,width=doors.PHOTO_BAY
+                doors.bay(f,mid,width,floor,top,accent,photo=central and k==2)
         # Regular ceiling ribs turn the corner under the spanning beam.
         f.band(top-.337,1.46,.1,2.722,'b9b9af','metal')
         for r in range(12):
@@ -311,7 +313,7 @@ def classroom(f):
 
 
 def back(f,t):
-    split={'T7':21.901,'T6':21.753,'T5':21.826}[f.w.key]
+    split=doors.BACK_SPLIT[f.w.key]
     rear_band(Elevation(f.w,f.start,f.a,split),t)
     classroom(Elevation(f.w,f.at(split),f.a,f.l-split))
 

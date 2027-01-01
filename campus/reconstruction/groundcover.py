@@ -42,7 +42,8 @@ def sward(w, area, z, seed, density=.86, palette=OLIVE):
         tall = rng.uniform(.046,.133)*(.52+.87*wave)
         spread = rng.uniform(.26,.58)
         col = shade(rng.choice(palette),rng.uniform(.92,1.08))
-        w.item('sward',(x,y),z+.48*tall,spread,spread*.79,tall,col,rng.uniform(0,tau),'foliage',2)
+        soil=z((x,y)) if callable(z) else z
+        w.item('sward',(x,y),soil+.48*tall,spread,spread*.79,tall,col,rng.uniform(0,tau),'foliage',2)
 
 
 def border(w, area, z, seed, palette, scale=.58, flowers=None):

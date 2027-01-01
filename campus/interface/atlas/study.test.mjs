@@ -79,6 +79,10 @@ test('plant types come from the first reflected hit and share the whole pane den
     {finish:'bark',form:'stem'}
   ]
   assert.deepEqual(fields.map(plantLayer),['canopy','shrubs','flowers','ground','wood'])
+  const parts=['tree_flush_spreading_2','grove_flush_spire_1','canna_stem_0','canna_blade_2',
+    'canna_spike_1','canna_bloom_0','canna_lip_0','palm_skirt','pinne']
+  assert.deepEqual(parts.map(form=>plantLayer({finish:'foliage',form})),
+    ['canopy','canopy','shrubs','shrubs','shrubs','flowers','flowers','canopy','canopy'])
   for(const form of ['hedge','herb','clipped','blossoms'])assert.equal(plantLayer({form}),'shrubs')
   assert.equal(plantLayer({form:'blossoms',site:'Arts_walk'}),'shrubs')
   let n=0

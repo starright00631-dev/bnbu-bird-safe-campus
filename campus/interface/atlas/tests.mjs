@@ -208,6 +208,37 @@ function follow(path,name) {
   }
 }
 
+test('T7 classroom pair stays on the fourth floor between the stairs and T8',()=>{
+  const z=12.23045
+  const door=key=>{
+    const {site,view}=data.cameras[key]
+    assert.equal(site,'T7')
+    const [x,y,eye]=view
+    assert.ok(Math.abs(walk.at(x,y,z)+1.65-eye)<.006)
+    return [x,y,z]
+  }
+  follow([[95.671,40.45,z],door('door404'),[94.413,40.165,z],
+          [91.364,39.498,z],door('door403'),[88.272,38.673,z],
+          [86.191,37.963,z],[80.491,58.196,z]],'T7 both classroom doors to T8')
+  for(const key of ['door404','door403']){
+    const [x,y,h]=data.cameras[key].portrait
+    assert.ok(Math.abs(walk.at(x,y,z)+1.65-h)<.006)
+    follow([[x,y,z],door(key)],key+' portrait approach')
+  }
+  follow([[94.413,40.165,z],[94.604,39.463,z]],'T7-404 threshold')
+  follow([[88.272,38.673,z],[88.436,37.928,z]],'T7-403 threshold')
+  assert.equal(walk.at(94.387,38.781,z),null,'open leaf at T7-404')
+  assert.equal(walk.at(88.392,37.274,z),null,'open leaf at T7-403')
+})
+
+test('the timber platforms meet the island walk and the Gallery bridge without a step',()=>{
+  follow([[274.67,-86.25,.71],[280.4,-88.09,.71],[281.08,-88.23,.71],[289.15,-90.42,.71],
+          [294.97,-99.67,.71],[301.027,-105.456,1.74],[306.549,-111.677,2.084],
+          [311.537,-118.336,1.74],[315.99,-125.43,.71],[318,-128,.15]],'Gallery bridge and island platforms')
+  follow([[282.31,-92.6,.71],[285.12,-90.24,.71],[287.9,-87.03,.71]],'Island overlook')
+  follow([[290.56,-97.57,.71],[293.66,-96.74,.71],[295.89,-95.32,.71]],'Gallery overlook')
+})
+
 test('the T7 lecture stairs lead to the gallery and turn onto the link to T8',()=>{
   follow([[114.16,74.01,5.14],[113.696,73.227,5.14],[110.185,66.837,8.6934],
           [109.122,64.901,8.6934],[100.031,48.357,12.23045],[95.671,40.45,12.23045],

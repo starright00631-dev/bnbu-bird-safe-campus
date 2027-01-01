@@ -78,7 +78,7 @@ def finish():
         if name=='water':
             # Glossy reflections across the modeled bank and a subtle
             # disturbance in world coordinates. No reflection photograph.
-            props['Metallic'].default_value=.072
+            props['Metallic'].default_value=.015
             props['Roughness'].default_value=.029
             props['IOR'].default_value=1.335
             props['Specular IOR Level'].default_value=.624
@@ -88,14 +88,21 @@ def finish():
             tree.links.new(bump.outputs['Normal'],props['Normal'])
             color=props['Base Color']
             if color.links:
-                c=multiply(tree,color.links[0].from_socket,(.121,.194,.219,1),-450,151)
-                tree.links.new(c,color)
+                # A warm, cloudy green volume shows beneath the sky in
+                # the Gallery views. Keep the original painted variations.
+                body=shader(tree,'MixRGB',-450,151,Fac=.84)
+                tree.links.new(color.links[0].from_socket,body.inputs[1])
+                body.inputs[2].default_value=(.109,.112,.037,1)
+                tree.links.new(body.outputs[0],color)
         if name=='glass':
             props['IOR'].default_value=1.49
             props['Metallic'].default_value=.47
             props['Roughness'].default_value=.093
             props['Coat Weight'].default_value=.69
             props['Coat Roughness'].default_value=.057
+        if name=='vision':
+            props['IOR'].default_value=1.49
+            props['Roughness'].default_value=.077
         if name=='balustrade':
             props['Roughness'].default_value=.089
             props['Metallic'].default_value=.21
@@ -111,6 +118,66 @@ def finish():
             if tex:
                 bump=shader(tree,'Bump',-273,-687,Height=tex.outputs[0],Strength=.26,Distance=.009)
                 tree.links.new(bump.outputs['Normal'],props['Normal'])
+
+
+def gallery_lights(scene,labels):
+    """One editable light at the underside of each classroom downlight."""
+    group=bpy.data.collections.new('Teaching gallery lights')
+    scene.collection.children.link(group)
+    source=bpy.data.lights.new('Gallery downlight · illustrative','AREA')
+    source.shape='DISK'
+    source.size=.12
+    source.energy=24
+    source.color=(1.,.926,.796)
+    bpy.context.view_layer.update()
+    # The glTF batches many fixtures in each mesh. Resolve each connected
+    # cylinder rather than repeating a second floor-spacing calculation.
+    for item in list(scene.objects):
+        site=item.get('site')
+        if site not in ('T4','T5','T6','T7'):continue
+        if item.get('finish')!='lamp' or item.get('form')!='round':continue
+        vertices=item.data.vertices
+        links={v.index:set() for v in vertices}
+        for edge in item.data.edges:
+            a,b=edge.vertices
+            links[a].add(b)
+            links[b].add(a)
+        while links:
+            pending={next(iter(links))}
+            points=[]
+            while pending:
+                i=pending.pop()
+                points.append(item.matrix_world @ vertices[i].co)
+                pending.update(j for j in links.pop(i) if j in links)
+            centre=sum(points,Vector((0.,0.,0.)))/len(points)
+            centre.z=min(p.z for p in points)-.009
+            lamp=bpy.data.objects.new(site+' · downlight',source)
+            lamp.location=centre
+            lamp['is_surveyed']=False
+            group.objects.link(lamp)
+    expected=sum(1 for r in labels if r[7]=='Classroom 教室')
+    if not expected or len(group.objects)!=expected:
+        raise ValueError(f'Expected {expected} gallery lights, found {len(group.objects)}')
+    print(len(group.objects),'classroom lights',flush=True)
+    # A two-metre cutback would otherwise read as a black hole. Model the
+    # soft light spilling from a room beyond each photographed doorway,
+    # using its sign as an anchor, with no furniture or interior plan.
+    fill=bpy.data.lights.new('Room spill · illustrative','AREA')
+    fill.shape='RECTANGLE'
+    fill.size=1.9
+    fill.size_y=1.36
+    fill.energy=10.
+    fill.color=(.92,.971,1.)
+    for label in labels:
+        _,x,y,z,a,_,_,code,*_=label
+        if code not in ('T7-404','T7-403'):continue
+        along=Vector((math.cos(a),math.sin(a),0.))
+        inward=Vector((-along.y,along.x,0.))
+        obj=bpy.data.objects.new(code+' · indirect light',fill)
+        obj.location=Vector((x,y,z+1.22))+along*1.23+inward*1.63
+        obj.rotation_euler.z=a
+        obj['is_surveyed']=False
+        group.objects.link(obj)
 
 
 def environment(scene):
@@ -184,6 +251,7 @@ def organize(scene,meta):
     intro.write('Press Numpad 0 to see the current camera. F12 renders the selected camera.\n')
     intro.write('Use the Camera stations collection to choose another view. Select a camera and press Ctrl+Numpad 0.\n')
     intro.write('Use the Outliner to hide districts or find a site code. Meshes group parts by site and finish.\n')
+    intro.write('Teaching gallery lights includes the modelled downlights and two soft lights inside the doorways.\n')
     intro.write('The collection marked Design contains the proposed east gate and the separate new library.\n')
     intro.write('The older oval building beside the pond is IAS.\n\n')
     intro.write('Approximate exterior reconstruction. Windows and access points are visual estimates.\n')
@@ -218,13 +286,13 @@ def setup(scene,threads):
     scene.render.threads=threads
     scene.cycles.samples=32
     scene.cycles.max_bounces=5
-    scene.cycles.diffuse_bounces=2
+    scene.cycles.diffuse_bounces=3
     scene.cycles.glossy_bounces=3
     scene.cycles.transparent_max_bounces=12
     scene.cycles.use_denoising=True
     scene.cycles.use_adaptive_sampling=True
     scene.cycles.adaptive_threshold=.026
-    scene.cycles.use_light_tree=False
+    scene.cycles.use_light_tree=True
 
 
 def main():
@@ -259,6 +327,7 @@ def main():
         setup(scene,options.threads)
         organize(scene,meta)
         finish()
+        gallery_lights(scene,meta['labels'])
         environment(scene)
         scene.camera=scene.objects['View · lake']
         scene.render.filepath='//renders/BNBU_'

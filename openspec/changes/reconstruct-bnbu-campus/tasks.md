@@ -27,3 +27,9 @@
 - [x] 5.1 Compare campus and residential photographs and the 360° tour with the V16 lawn, LRC garden, T29 bridge and existing planting. Model tree branches, leaves, flowering borders, shrubs and grass. Record inferred details separately from field observations.
 - [x] 5.2 Keep the glass experiment off at startup. Limit selection to three areas. Check sunlight, reflected plants, straight flight paths and paired simulations against the exported geometry. Keep simulations separate from visit records.
 - [x] 5.3 Check the three example views with real leaf masks, validate route clearance for branches and foliage and reopen the editable scene.
+
+## 6. Classroom entrances and close planting
+
+- [x] 6.1 Compare the T7 signs and gallery against the university photograph and room list. Model and test double doors in T4–T7. Keep inferred openings separate from the Window lab.
+- [x] 6.2 Check direct links, room search and walk starts on desktop and portrait screens. Sample both threshold approaches and the route to T8.
+- [x] 6.3 Match the Gallery landing, palm silhouettes and Alumni Hub flowers to the public views. Grow folded leaves on terminal branches and repeat the plant, reflection and path checks.

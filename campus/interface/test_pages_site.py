@@ -12,7 +12,7 @@ from urllib.request import urlopen
 
 from playwright.sync_api import sync_playwright
 
-from atlas_browser import launch, wait_ready
+from atlas_browser import READY, STATUS, launch, wait_ready
 from build_pages_site import PAGES, PUBLIC, build
 
 
@@ -66,7 +66,16 @@ def check(channel=None):
                     assert info["model"] == report["version"]
                 page.click("#help")
                 assert page.locator('a[href="research.html"]').evaluate("a=>a.href") == base+"research.html"
-                page.goto(base, wait_until="domcontentloaded")
+                # Start a new document with the same room fragment as the
+                # project guide. Changing the fragment alone would only test
+                # in-page navigation and miss a broken cold start.
+                page.goto(base + "#view=door404", wait_until="domcontentloaded")
+                page.wait_for_function(READY, timeout=180000)
+                room = page.evaluate(STATUS)
+                assert room["station"] == "door404" and room["walk"]
+                assert room["study"] is None and room["visits"] == 0
+                page.goto(base + "#view=__proto__")
+                page.wait_for_function(STATUS + ".station === 'lake'")
                 assert wait_ready(page)["station"] == "lake"
                 for file in PUBLIC:
                     if not file.endswith(".html"):
@@ -83,7 +92,7 @@ def check(channel=None):
                 assert page.locator("#architecture-v76-select option:not([value=''])").count() == 41
                 assert not errors,errors
                 browser.close()
-            print("Project path, three redirects, embedded exterior, credits, source data and v89 passed.")
+            print("Project path, classroom link, three redirects, embedded exterior, credits, source data and v89 passed.")
         finally:
             server.shutdown()
             thread.join()

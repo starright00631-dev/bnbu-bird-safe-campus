@@ -15,6 +15,7 @@ const plants=new Set(['leaves','forest','palm','bark','sprays','foliage','meadow
 export function plantLayer({form,finish}){
   if(finish==='meadow'||finish==='turf'||['sward','grass','tuft'].includes(form))return 'ground'
   if(finish==='bark')return 'wood'
+  if(form?.startsWith('canna_'))return /^canna_(lip|bloom)_/.test(form)?'flowers':'shrubs'
   if(['floret','petals','daisy'].includes(form))return 'flowers'
   if(['flush','lily','bush','herb','hedge','clipped','blossoms'].includes(form))return 'shrubs'
   return 'canopy'

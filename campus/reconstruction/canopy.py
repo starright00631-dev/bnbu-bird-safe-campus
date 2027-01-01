@@ -8,6 +8,7 @@ No field species identification or site measurements are implied.
 from functools import lru_cache
 from math import cos, sin, tau, floor
 import numpy as np
+from .model import shade
 
 
 def stand(x,y):
@@ -85,6 +86,61 @@ def grow(profile):
     return np.array(nodes),parents,descendants
 
 
+def leaf_shoots(nodes,parent,size,rng,light):
+    """Grow the newest leaves on a subset of real terminal shoots.
+
+    In crown coordinates a twig is about a tenth of the crown diameter.
+    Rotate successive leaves about the shoot, then let gravity bend their
+    tips. The small raised midrib makes the two halves light separately.
+    """
+    terminal=np.flatnonzero((size==1)&(nodes[:,2]>-.31))
+    # Spread the limited number of shoots across different sides of the
+    # tree, instead of spending the budget on just its highest fork.
+    remaining=terminal.tolist()
+    chosen=[]
+    for _ in range(min(len(remaining),9 if light else 34)):
+        tips=nodes[remaining]
+        if not chosen:
+            pick=int(tips[:,2].argmax())
+        else:
+            near=tips[:,None,:]-nodes[chosen][None,:,:]
+            pick=int((near*near).sum(axis=2).min(axis=1).argmax())
+        chosen.append(remaining.pop(pick))
+    up=np.array([0.,0.,1.])
+    mesh=[]
+    for i in chosen:
+        root=nodes[i]
+        axis=unit(unit(root-nodes[parent[i]])+.42*unit(root)+up*rng.uniform(.03,.44))
+        u=unit(np.cross(axis,up if abs(axis[2])<.94 else [1,0,0]))
+        v=np.cross(axis,u)
+        twig=axis*rng.uniform(.115,.166) * (1.13 if light else 1.)
+        end=root+twig
+        # Two tapering strips meet at their centres, even in profile.
+        for d in (u,v):
+            w=d*.00112
+            mesh.extend((root-w,root+w,end+w*.34,end+w*.34,end-w*.34,root-w))
+        phase=rng.uniform(0.,tau)
+        count=6 if light else 9
+        for j in range(count):
+            phase+=2.399963+rng.uniform(-.22,.22)
+            t=.31+.69*j/(count-1)
+            base=root+twig*t
+            side=u*cos(phase)+v*sin(phase)
+            direction=unit(side*(1.52-t)+axis*(.44+.41*t)+up*(.28*t-.12))
+            normal=unit(up-direction*direction[2]+side*.23)
+            width=unit(np.cross(normal,direction))
+            normal=np.cross(direction,width)
+            length=rng.uniform(.031,.052)*(1.19-.32*t)
+            tip=base+length*(direction-.19*up)
+            ridge=base+length*(.47*direction+.068*normal)
+            middle=base+length*(.45*direction-.057*normal)
+            h=width*(length*rng.uniform(.176,.25))
+            left,right=middle-h,middle+h
+            mesh.extend((base,left,ridge,ridge,left,tip,
+                         tip,right,ridge,ridge,right,base))
+    return np.asarray(mesh)
+
+
 @lru_cache(None)
 def template(form):
     family,part,profile=form.split('_',2)
@@ -92,6 +148,7 @@ def template(form):
     sides=3 if light else 5
     nodes,parent,size=grow(profile)
     rng=np.random.default_rng(511+int(profile[-1])*675)
+    if part=='flush':return leaf_shoots(nodes,parent,size,rng,light)
     mesh=[]
     def card(a,b,c,d):
         mesh.extend([a,b,c,c,d,a])
@@ -119,7 +176,10 @@ def template(form):
                 if part=='leaf':
                     half=rng.uniform(.136,.222) if light else rng.uniform(.086,.153)
                     side=unit(axis+.3*out) if not j else unit(out+axis*(.78 if j==2 else -.49))
-                    center=q+axis*.006
+                    # Separate the tufts along and across a branch. Exact
+                    # common centres make the joins read as intersecting fins.
+                    center=q+axis*(.006 if not j else .036)+out*(.028 if j else -.011)
+                    if j:half*=.83
                     if i%5==0:half*=1.172
                     card(center-half*right-half*side,center+half*right-half*side,
                          center+half*right+half*side,center-half*right+half*side)
@@ -143,7 +203,7 @@ def crown(w,profile,p,base,z,width,depth,height,a,bark,leaf,*,max_radius=None):
         # plus the path width away. Include translucent leaves in the bound.
         span=max(np.hypot(v[:,0]*width,v[:,1]*depth).max()
                  for v in (template(family+part+'_'+profile)
-                           for part in ('wood','leaf','tips')))
+                           for part in ('wood','leaf','tips','flush')))
         trim=min(1.,max_radius/max(.01,span))
         width*=trim
         depth*=trim
@@ -157,11 +217,12 @@ def crown(w,profile,p,base,z,width,depth,height,a,bark,leaf,*,max_radius=None):
         if gap>0:
             span=max(np.max(side*(vertices[:,0]*width*sin(a)+vertices[:,1]*depth*cos(a)))
                      for vertices in (template(family+part+'_'+profile)
-                                      for part in ('wood','leaf','tips')))
+                                      for part in ('wood','leaf','tips','flush')))
             trim=min(1.,gap/max(.01,span))
             width*=trim
             depth*=trim
     for part,material,color,lod in [('wood','bark',bark,0),
-                                  ('leaf','leaves',leaf,0),('tips','sprays',leaf,2)]:
+                                  ('leaf','leaves',leaf,0),('tips','sprays',leaf,2),
+                                  ('flush','foliage',shade(leaf,1.14),2)]:
         w.item(family+part+'_'+profile,p,base+z,width,depth,height,color,a,material,lod)
     return width

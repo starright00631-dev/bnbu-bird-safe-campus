@@ -172,13 +172,13 @@ export async function makeCampus(canvas, data, model, urlFor, onInvalidate) {
         // Keep texture units for glazing, terrain and foliage in separate
         // programs. In particular the water shader never samples itself.
         defines:{SHADING_FAMILY:finish==='water'?3:
-          ['glass','balustrade','solar','bronze'].includes(finish)?2:
+          ['glass','balustrade','solar','bronze','vision'].includes(finish)?2:
           ['leaves','sprays','foliage','forest','palm'].includes(finish)?1:0},
         vertexShader:vertex, fragmentShader:fragment,
         side:['sprays','foliage','palm','fabric','leaves','forest','balustrade'].includes(finish)
               ? THREE.DoubleSide : THREE.FrontSide,
-        transparent:finish==='balustrade',
-        depthWrite:finish!=='balustrade',
+        transparent:finish==='balustrade'||finish==='vision',
+        depthWrite:finish!=='balustrade'&&finish!=='vision',
         vertexColors:hasColors
       })
       shader.forceSinglePass = true
@@ -309,7 +309,7 @@ export async function makeCampus(canvas, data, model, urlFor, onInvalidate) {
       if(lod===2 && !detailed && (pass==='probe'||moving||dist>(extra?67:balanced?137:226)))yes=false
       if(finish==='sprays' && !detailed && (extra || dist>(balanced?110:193)))yes=false
       if(lod===3 && dist>(balanced?870:1320)+camera.position.y*1.45)yes=false
-      if(extra && ['balustrade','mark'].includes(finish))yes=false
+      if(extra && ['balustrade','vision','mark'].includes(finish))yes=false
       // Leaving out the lake allowed the grass below the water surface
       // to appear in the windows instead of the water and reflected sky.
       if(finish==='water' && (shadowPass || pass==='mirror'))yes=false
@@ -343,7 +343,8 @@ export async function makeCampus(canvas, data, model, urlFor, onInvalidate) {
     sky.visible=!shadowPass
   }
   function shaded(radius) {
-    const scale=radius>380 ? 780 : radius>225 ? 472 : radius>125 ? 283 : radius>60 ? 171 : 89
+    const close=radius<29 && camera.position.distanceTo(center)<30
+    const scale=radius>380 ? 780 : radius>225 ? 472 : radius>125 ? 283 : radius>60 ? 171 : close ? 48 : 89
     const pos=groundSpot.copy(center)
     if(pos.y>71||camera.position.distanceTo(pos)>280&&camera.position.y<28){
       camera.getWorldDirection(forward)
@@ -373,7 +374,9 @@ export async function makeCampus(canvas, data, model, urlFor, onInvalidate) {
     scene.overrideMaterial=null
     uniforms.shadeMap.value=shadow.map.depthTexture
     uniforms.hasShade.value=true
-    if(quality==='high'&&!software&&scale<=472){
+    // A covered walk needs the shade from the ceiling even on a phone.
+    // The small stationary pass is cached and skips software rendering.
+    if(!software && (close || (quality==='high' && scale<=472))){
       visible('sky')
       indirect.record(pos,scale)
     }else indirect.clear()

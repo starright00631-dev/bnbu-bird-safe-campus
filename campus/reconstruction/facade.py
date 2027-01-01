@@ -12,6 +12,11 @@ WARM='cfaa76'
 DARK='5e6266'
 GLASS='487688'
 
+def pane_tint(w,col):
+    """Vary the sky tint in each separate pane of glazing."""
+    return shade(col,w.rng.choice((.86,1,1,1.09,1.18,.96)))
+
+
 class Elevation:
     """A horizontal run along one facade. Positive depth projects towards the viewer."""
     def __init__(self,w,start,angle,length,base=0,*,clip=True):
@@ -39,7 +44,7 @@ class Elevation:
             cuts.append((z+h*.22,None))
         for k in range(n):
             mid=x-length/2+(k+.5)*pitch
-            tint=shade(col,self.w.rng.choice((.86,1,1,1.09,1.18,.96)))
+            tint=pane_tint(self.w,col)
             heights=sorted({level for level,index in cuts
                             if index in (None,k) and abs(level-z)<h*.5-.04})
             low=z-h*.5

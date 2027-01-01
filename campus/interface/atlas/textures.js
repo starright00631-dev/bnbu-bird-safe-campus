@@ -97,9 +97,10 @@ export function crown() {
     c.stroke()
   }
   c.lineCap='round'
-  for(let j=0;j<66;j++) {
+  const clusters=47
+  for(let j=0;j<clusters;j++) {
     const a=j*2.39996+r()*.32
-    const radius=(.16+.84*Math.sqrt(1-j/66))*(.69+.31*r())
+    const radius=(.24+.76*Math.sqrt(1-j/clusters))*(.69+.31*r())
     const x=384+216*radius*Math.cos(a), y=384+217*radius*Math.sin(a)
     const color=(.56+.52*r())*(.66+.34*radius)
     c.lineWidth=2.76
@@ -108,7 +109,7 @@ export function crown() {
     c.moveTo(384,384)
     c.quadraticCurveTo(x,y*.54+177,x,y)
     c.stroke()
-    for(let twig=0;twig<8;twig++){
+    for(let twig=0;twig<6;twig++){
       const b=a+(r()-.5)*4.51
       const dx=Math.cos(b),dy=Math.sin(b),length=36+92*r()
       const u=x+r()*17-8.5,v=y+r()*17-8.5
@@ -203,8 +204,9 @@ export function signTextures(data) {
     const key = [text, w, h, bg].join('|')
     if (cache.has(key)) return cache.get(key)
     const exitPlate = text === 'Excellence Road' || text === '至 善 路'
-    const width = exitPlate ? 416 : Math.min(948, Math.max(75, Math.round(w * 67)))
-    const height = exitPlate ? 92 : Math.min(380, Math.max(48, Math.round(h * 67)))
+    const room = /^T7-40[34]$/.test(text) || text==='Classroom 教室'
+    const width = room ? 256 : exitPlate ? 416 : Math.min(948, Math.max(75, Math.round(w * 67)))
+    const height = room ? 72 : exitPlate ? 92 : Math.min(380, Math.max(48, Math.round(h * 67)))
     if (left + width + 4 > c.canvas.width) {
       left = 4
       top += line + 6
@@ -279,6 +281,11 @@ export function signTextures(data) {
       inscription(code,.013,.05,.965)
       inscription(zh,.146,.131,.822)
       inscription(words,.297,.684,.673)
+    } else if(room){
+      c.font = '500 '+Math.round(height*.87)+'px Arial,"Microsoft YaHei",sans-serif'
+      c.translate(width/2,height*.53)
+      c.scale(width*.98/c.measureText(text).width,1)
+      c.fillText(text,0,0)
     } else if(exitPlate){
       const latin = text==='Excellence Road'
       c.font = (latin ? 'normal ' : '500 ') + Math.round(height*(latin ? 1.04 : .97)) +
